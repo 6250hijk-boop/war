@@ -865,6 +865,15 @@
  '연락': ['communication', 'family communication', 'plan'],
  '통신': ['communication', 'alerts', 'warnings', 'radio'],
  '준비': ['prepare', 'preparedness', '12 ways', 'are you ready'],
+ '심폐소생술': ['cpr', 'cardiopulmonary', 'chest compression', 'airway', 'breathing'],
+ '전쟁': ['war', 'attack', 'bombing', 'nuclear', 'shelter', 'survival'],
+ '화재': ['fire', 'smoke', 'burn', 'evacuate', 'extinguisher'],
+ '가방': ['kit', 'go-bag', 'emergency supply', 'supply list'],
+ '태풍': ['hurricane', 'typhoon', 'storm', 'wind', 'shelter'],
+ '홍수': ['flood', 'flooding', 'water', 'evacuate'],
+ '방사선': ['radiation', 'fallout', 'nuclear', 'decontamination'],
+ '구급': ['first aid', 'medical', 'kit', 'bandage'],
+ '생존': ['survival', 'survive', 'emergency', 'shelter'],
  '공습': ['air raid', 'attack', 'warning', 'siren', 'shelter'],
  '경보': ['alert', 'warning', 'siren', 'WEA', 'EAS'],
  '사이렌': ['siren', 'warning signal', 'alert'],
@@ -1240,14 +1249,21 @@
    return picked;
  };
 
- // 전체(ALL) 검색 시 영어 PDF가 한국어 PDF에 밀리지 않도록 최소 1~2개를 균형 배정
+ // 전체(ALL) 검색 시 한국어 PDF와 영어 PDF가 모두 균형 있게 나오도록 배정
  if (activePdfFilter === 'ALL') {
    const enScored = scored.filter(s => s.chunk.lang === 'en');
-   if (enScored.length > 0 && topK >= 2) {
+   const koScored = scored.filter(s => s.chunk.lang === 'ko');
+   if (enScored.length > 0 && koScored.length > 0 && topK >= 2) {
      const enQuota = Math.min(enScored.length, Math.max(1, Math.floor(topK / 2)));
+     const koQuota = Math.min(koScored.length, Math.max(1, topK - enQuota));
      const enPicked = pickMmr(enScored, enQuota, []);
-     const remainingScored = scored.filter(s => !enPicked.includes(s.chunk));
-     return pickMmr(remainingScored, topK, enPicked);
+     const koPicked = pickMmr(koScored, koQuota, []);
+     const merged = [...koPicked, ...enPicked];
+     if (merged.length < topK) {
+       const remaining = scored.filter(s => !merged.includes(s.chunk));
+       return pickMmr(remaining, topK, merged);
+     }
+     return merged.slice(0, topK);
    }
  }
 
