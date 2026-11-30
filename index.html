@@ -1,1603 +1,1620 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🛡️ 전시·재난·생존 한·영 통합 AI 챗봇 (오프라인 앱)</title>
-  <link rel="manifest" href="manifest.json" />
-  <meta name="theme-color" content="#0f172a" />
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script src="knowledge_base.js"></script>
-  <style>
-    /* 인터넷이 완전히 끊긴 전시·오프라인 환경에서도 UI가 완벽히 유지되는 내장 폴백 스타일 */
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body {
-      margin: 0; padding: 0; height: 100vh; overflow: hidden;
-      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
-      background-color: #0b1120;
-      color: #f8fafc;
-    }
-    body.h-screen.flex { display: flex; height: 100vh; overflow: hidden; }
-    aside#sidebar {
-      width: 320px; background-color: #0f172a; border-right: 1px solid #1e293b;
-      display: flex; flex-direction: column; flex-shrink: 0;
-    }
-    main { flex: 1; display: flex; flex-direction: column; height: 100%; background-color: #020617; min-width: 0; }
-    header {
-      padding: 12px 16px; background-color: #0f172a; border-bottom: 1px solid #1e293b;
-      display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    }
-    #chatContainer { flex: 1; overflow-y: auto; padding: 20px; }
-    input, select, button {
-      font-family: inherit; color: #f8fafc; background-color: #1e293b;
-      border: 1px solid #334155; border-radius: 8px; padding: 8px 12px;
-    }
-    button { cursor: pointer; }
-    .hidden { display: none !important; }
-    .prose p { margin-bottom: 0.6rem; line-height: 1.7; }
-    .prose h3 { font-size: 1rem; font-weight: 700; color: #38bdf8; margin-top: 0.9rem; margin-bottom: 0.45rem; }
-    .prose ul, .prose ol { margin-left: 1.25rem; margin-bottom: 0.65rem; list-style-type: disc; }
-    .prose li { margin-bottom: 0.3rem; line-height: 1.65; }
-    .prose strong { color: #38bdf8; font-weight: 700; }
-    .prose del { text-decoration: none; }
-    .prose blockquote {
-      border-left: 3px solid #38bdf8;
-      background: rgba(15, 23, 42, 0.7);
-      padding: 0.6rem 0.9rem;
-      border-radius: 0.5rem;
-      margin: 0.6rem 0;
-      color: #e2e8f0;
-    }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #1e293b; }
-    ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
-      body.h-screen { height:100dvh; font-family:system-ui,"Malgun Gothic",sans-serif; }
-    #sidebar { position:fixed; inset:0 auto 0 0; z-index:40; width:min(360px,90vw); height:100%; visibility:hidden; transform:translateX(-100%); }
-    #sidebar.is-open { visibility:visible; transform:none; }
-    #sidebarOverlay:not(.hidden) { display:block; position:fixed; inset:0; z-index:30; background:#0009; }
-    #sidebar > .overflow-y-auto { overflow-y:auto; min-height:0; }
-    #sidebar select { max-width:100%; }
-    #sidebar :is(label,select,p,button,.text-xs), #chatContainer summary { font-size:14px; }
-    main .app-header { padding:12px clamp(14px,4vw,54px); flex-wrap:wrap; }
-    .app-header h1 { font-size:clamp(18px,2.4vw,23px); font-weight:700; letter-spacing:-.035em; }
-    .header-actions,.examples { display:flex; gap:8px; flex-wrap:wrap; }
-    .header-actions button,.examples button { border:1px solid #46556b; border-radius:10px; min-height:44px; font-size:14px; padding:8px 12px; }
-    #chatContainer { min-height:0; padding:clamp(16px,4vw,42px); }
-    #chatContainer > div,#chatForm,.welcome { max-width:48rem; margin-inline:auto; }
-    .welcome { padding-top:clamp(28px,15vh,150px); }
-    .welcome h2 { font-size:clamp(26px,5vw,38px); font-weight:700; letter-spacing:-.04em; margin-bottom:20px; }
-    #chatContainer .prose,#chatContainer .justify-end > div,#userInput { font-size:clamp(16px,1.3vw,18px); line-height:1.75; overflow-wrap:anywhere; }
-    #chatContainer .prose ol { list-style:decimal; }
-    #chatForm { display:flex; gap:8px; }
-    #userInput { flex:1; min-width:0; }
-    #chatForm button { min-height:46px; font-size:16px; }
-    :focus-visible { outline:2px solid #7dd3fc; outline-offset:2px; }
-  .mode-picker {padding:8px clamp(14px,4vw,54px);background:#0f172a;border-bottom:1px solid #334155;font-size:15px;}
-    .mode-picker #engineModeSelect {width:auto;max-width:100%;margin-left:6px;font-size:16px;}
-    #geminiAccess {margin:8px 0;} #geminiAccess[hidden]{display:none} #geminiKey{max-width:100%;font-size:16px} #geminiAccess small{display:block;margin-top:4px;color:#cbd5e1}
-      .pdf-sources {display:grid;gap:4px;border-top:1px solid #334155;padding-top:12px;font-size:14px}
-    .pdf-sources a {color:#7dd3fc;text-decoration:underline;overflow-wrap:anywhere;padding:6px 0}
-    #pdfModalKoreanText {white-space:pre-line;font-size:16px;line-height:1.7}
-  </style>
+ <meta charset="UTF-8" />
+ <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+ <title>전시·재난·생존 한·영 통합 AI 챗봇 (오프라인 앱)</title>
+ <link rel="manifest" href="manifest.json" />
+ <meta name="theme-color" content="#0f172a" />
+ <script src="https://cdn.tailwindcss.com"></script>
+ <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+ <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+ <script src="knowledge_base.js"></script>
+ <link rel="stylesheet" href="fonts.css" />
+ <style>
+ /* 인터넷이 완전히 끊긴 전시·오프라인 환경에서도 UI가 완벽히 유지되는 내장 폴백 스타일 */
+ *, *::before, *::after { box-sizing: border-box; }
+ html, body {
+ margin: 0; padding: 0; height: 100vh; overflow: hidden;
+ font-family: 'Paperlogy', 'Malgun Gothic', sans-serif; font-size: 16px;
+ background-color: #0b1120;
+ color: #ffffff;
+ }
+ body.h-screen.flex { display: flex; height: 100vh; overflow: hidden; }
+ aside#sidebar {
+ width: 320px; background-color: #0f172a; border-right: 1px solid #1e293b;
+ display: flex; flex-direction: column; flex-shrink: 0;
+ }
+ main { flex: 1; display: flex; flex-direction: column; height: 100%; background-color: #020617; min-width: 0; }
+ header {
+ padding: 12px 16px; background-color: #0f172a; border-bottom: 1px solid #1e293b;
+ display: flex; align-items: center; justify-content: space-between; gap: 8px;
+ }
+ #chatContainer { flex: 1; overflow-y: auto; padding: 20px; }
+ input, select, button {
+ font-family: inherit; color: #ffffff; background-color: #1e293b;
+ border: 1px solid #334155; border-radius: 8px; padding: 8px 12px;
+ }
+ button { cursor: pointer; }
+ .hidden { display: none !important; }
+ .prose p { margin-bottom: 0.6rem; line-height: 1.7; }
+ .prose h3 { font-size: 1rem; font-weight: 700; color: #38bdf8; margin-top: 0.9rem; margin-bottom: 0.45rem; }
+ .prose ul, .prose ol { margin-left: 1.25rem; margin-bottom: 0.65rem; list-style-type: disc; }
+ .prose li { margin-bottom: 0.3rem; line-height: 1.65; }
+ .prose strong { color: #38bdf8; font-weight: 700; }
+ .prose del { text-decoration: none; }
+ .prose blockquote {
+ border-left: 3px solid #38bdf8;
+ background: rgba(15, 23, 42, 0.7);
+ padding: 0.6rem 0.9rem;
+ border-radius: 0.5rem;
+ margin: 0.6rem 0;
+ color: #e2e8f0;
+ }
+ ::-webkit-scrollbar { width: 6px; height: 6px; }
+ ::-webkit-scrollbar-track { background: #1e293b; }
+ ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
+ body.h-screen { height:100dvh; font-family:system-ui,"Malgun Gothic",sans-serif; }
+ #sidebar { position:fixed; inset:0 auto 0 0; z-index:40; width:min(360px,90vw); height:100%; visibility:hidden; transform:translateX(-100%); }
+ #sidebar.is-open { visibility:visible; transform:none; }
+ #sidebarOverlay:not(.hidden) { display:block; position:fixed; inset:0; z-index:30; background:#0009; }
+ #sidebar >.overflow-y-auto { overflow-y:auto; min-height:0; }
+ #sidebar select { max-width:100%; }
+ #sidebar :is(label,select,p,button,.text-sm), #chatContainer summary { font-size:14px; }
+ main .app-header { padding:12px clamp(14px,4vw,54px); flex-wrap:wrap; }
+ .app-header h1 { font-size:clamp(18px,2.4vw,23px); font-weight:700; letter-spacing:-.035em; }
+ .header-actions,.examples { display:flex; gap:8px; flex-wrap:wrap; }
+ .header-actions button,.examples button { border:1px solid #46556b; border-radius:10px; min-height:44px; font-size:14px; padding:8px 12px; }
+ #chatContainer { min-height:0; padding:clamp(16px,4vw,42px); }
+ #chatContainer >div,#chatForm,.welcome { max-width:48rem; margin-inline:auto; }
+ .welcome { padding-top:clamp(28px,15vh,150px); }
+ .welcome h2 { font-size:clamp(26px,5vw,38px); font-weight:700; letter-spacing:-.04em; margin-bottom:20px; }
+ #chatContainer .prose,#chatContainer .justify-end >div,#userInput { font-size:clamp(16px,1.3vw,18px); line-height:1.75; overflow-wrap:anywhere; }
+ #chatContainer .prose ol { list-style:decimal; }
+ #chatForm { display:flex; gap:8px; }
+ #userInput { flex:1; min-width:0; }
+ #chatForm button { min-height:46px; font-size:16px; }
+ :focus-visible { outline:2px solid #7dd3fc; outline-offset:2px; }
+ .mode-picker {padding:8px clamp(14px,4vw,54px);background:#0f172a;border-bottom:1px solid #334155;font-size:15px;}
+ .mode-picker #engineModeSelect {width:auto;max-width:100%;margin-left:6px;font-size:16px;}
+ #geminiAccess {margin:8px 0;} #geminiAccess[hidden]{display:none} #geminiKey{max-width:100%;font-size:16px} #geminiAccess small{display:block;margin-top:4px;color:#cbd5e1}
+ .pdf-sources {display:grid;gap:4px;border-top:1px solid #334155;padding-top:12px;font-size:14px}
+ .pdf-sources a {color:#7dd3fc;text-decoration:underline;overflow-wrap:anywhere;padding:6px 0}
+ #pdfModalKoreanText {white-space:pre-line;font-size:16px;line-height:1.7}
+ /* Readability & Contrast */
+ h1, h2, h3, h4, .app-header h1 {
+ font-family: 'GmarketSans', 'Paperlogy', sans-serif;
+ letter-spacing: -0.2px;
+ }
+ .app-header h1 { font-size: 22px; color: #ffffff; font-weight: 700; }
+ .prose p, .prose li { font-size: 16px !important; line-height: 1.8 !important; color: #f8fafc !important; }
+ .prose h3 { font-size: 19px !important; color: #7dd3fc !important; margin-top: 1rem; margin-bottom: 0.5rem; }
+ .prose strong { color: #fde047 !important; }
+ .prose blockquote { color: #e2e8f0 !important; border-left: 3px solid #38bdf8; padding-left: 12px; font-size: 15px !important; }
+ .pdf-sources { font-size: 15px !important; color: #e2e8f0 !important; }
+ .pdf-sources a { color: #93c5fd !important; font-weight: 600; }
+ #userInput { font-size: 16px !important; color: #ffffff !important; background-color: #0f172a !important; }
+ #userInput::placeholder { color: #cbd5e1 !important; }
+ #pdfModalKoreanText { font-size: 17px !important; line-height: 1.8 !important; color: #ffffff !important; }
+
+ </style>
 </head>
 <body class="h-screen flex overflow-hidden">
 
-  <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden"></div>
-
-  <!-- 왼쪽 사이드바 -->
-  <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-80 bg-slate-900 border-r border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
-    <div class="p-4 border-b border-slate-800 flex items-center justify-between">
-      <div class="flex items-center gap-2">
-        <span class="text-2xl">🛡️</span>
-        <h2 class="font-bold text-lg text-white">검색 설정</h2>
-      </div>
-      <button aria-label="설정 닫기" onclick="toggleSidebar()" class="text-slate-400 hover:text-white text-xl">✕</button>
-    </div>
-
-    <div class="p-4 flex-1 overflow-y-auto space-y-5 text-sm">
-      <label for="pdfFilterSelect">검색할 매뉴얼</label>
-        <select id="pdfFilterSelect" onchange="setSourceFilter(this.value)"
-          class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-sky-300 font-semibold">
-          <option value="ALL" selected>전체 자료 (매뉴얼 + 생존도서관)</option>
-          <option value="KO_ONLY">한국 공식 매뉴얼</option>
-          <option value="EN_ONLY">FEMA·미군 교범 (영문)</option>
-          <option value="WEB_ONLY">생존도서관 웹자료 (survivalism.kr)</option>
-        </select>
-
-      <div class="bg-slate-800/90 p-3.5 rounded-xl border border-slate-700 space-y-2.5">
-        
-        
-
-        <div id="modeInfoOffline" class="text-[11px] text-emerald-300 bg-emerald-950/50 p-2.5 rounded-lg border border-emerald-700/50 leading-relaxed">
-          ✅ <b>오프라인 한·영 교차 검색 활성:</b> 한국어로 질문하면 자동으로 <b>한글+영문 키워드</b>로 변환하여 한글·영문 PDF 32종을 모두 검색한 뒤 <b>100% 한국어</b>로 번역·요약해 보여줍니다.
-        </div>
-
-        <div id="modeInfoOpensource" class="hidden space-y-2 bg-indigo-950/40 p-2.5 rounded-lg border border-indigo-700/50 text-xs">
-          <p class="text-[11px] text-indigo-200 leading-relaxed">
-            🦙 <b>무료 오픈소스 LLM:</b> 로컬 Ollama 서버를 사용해 한·영 문서를 한국어로 요약합니다.
-          </p>
-          <select id="ollamaModelSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-            <option value="qwen2.5:3b" selected>qwen2.5:3b</option>
-            <option value="exaone3.5:2.4b">exaone3.5:2.4b</option>
-            <option value="gemma2:2b">gemma2:2b</option>
-            <option value="llama3.2:3b">llama3.2:3b</option>
-          </select>
-          <input id="ollamaUrlInput" type="text" value="http://localhost:11434"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-        </div>
-
-        <div id="modeInfoCloudApi" class="hidden space-y-2 bg-sky-950/40 p-2.5 rounded-lg border border-sky-700/50 text-xs">
-          <label class="block text-[11px] text-sky-300 font-semibold">🔑 Gemini 또는 OpenAI API 키</label>
-          <input id="apiKeyInput" type="password" placeholder="Gemini 또는 OpenAI API 키 입력"
-            class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white"
-            oninput="saveApiKey(this.value)" />
-          <select id="modelSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
-            <option value="gemini-2.5-flash-lite" selected>gemini-2.5-flash-lite (최소 크레딧 · 권장)</option>
-            <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite (초경량)</option>
-            <option value="gemini-2.5-flash">gemini-2.5-flash</option>
-            <option value="gpt-4o-mini">gpt-4o-mini</option>
-          </select>
-          <p id="apiKeyStatus" class="text-[11px] text-slate-400">
-            키는 내 브라우저(localStorage)에만 안전하게 저장됩니다.
-          </p>
-        </div>
-      </div>
-
-      <!-- 검색 설정 -->
-      <div class="space-y-3">
-        <h3 class="font-semibold text-slate-300">검색 방식</h3>
-        <div>
-          <label class="block text-xs text-slate-400 mb-1">검색 방식</label>
-          <select id="searchTypeSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
-            <option value="mmr" selected>MMR (한·영 문서 다양성 + 관련성 균형)</option>
-            <option value="similarity">Similarity (단순 유사도 상위)</option>
-          </select>
-        </div>
-        <div>
-          <div class="flex justify-between text-xs text-slate-400 mb-1">
-            <span>검색 문서 조각 수 (top-k)</span>
-            <span id="topKLabel" class="text-sky-400 font-bold">4개</span>
-          </div>
-          <input id="topKRange" type="range" min="2" max="6" value="4"
-            oninput="document.getElementById('topKLabel').innerText = this.value + '개'"
-            class="w-full accent-sky-500" />
-        </div>
-      </div>
-
-      <!-- 데이터 폴더 및 추가 업로드 -->
-      <div class="space-y-2.5 pt-2 border-t border-slate-800">
-        <h3 class="font-semibold text-slate-300">등록된 매뉴얼</h3>
-        <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/70 text-xs space-y-1">
-          <div class="text-slate-300">• 🇰🇷 한국어 매뉴얼: 행정안전부 비상시 국민행동요령, 폭격·화학·질병·비상물품 등 11종</div>
-          <div class="text-slate-300">• 🇺🇸 영문 매뉴얼(한국어 번역 색인): FEMA 핵폭발 72시간 가이드, 미 육군 생존교범(FM 21-76), 야전 응급처치(FM 4-25-11), 스카우트 매듭법 등 21종</div>
-          <div id="uploadedPdfItems" class="space-y-1 pt-1"></div>
-          <div id="kbCountBadge" class="pt-1 text-emerald-400 font-semibold">• 한·영 통합 색인 로드 중...</div>
-        </div>
-
-        <div class="bg-sky-950/40 p-3 rounded-xl border border-sky-700/50 space-y-2">
-          <span class="text-xs font-semibold text-sky-300">🌐 한글/영문 PDF 추가 업로드 (오프라인 자동 번역)</span>
-          <input id="pdfUploadInput" type="file" accept="application/pdf" multiple
-            onchange="handlePdfUpload(this.files)"
-            class="block w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-500 cursor-pointer" />
-          <div id="pdfUploadStatus" class="text-[11px] text-sky-300 hidden"></div>
-        </div>
-      </div>
-
-      <button onclick="clearChat()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
-        🗑️ 대화 기록 초기화
-      </button>
-    </div>
-  </aside>
-
-  <!-- 메인 채팅 영역 -->
-  <main class="flex-1 flex flex-col h-full bg-slate-950">
-    <header class="app-header">
-      <div class="flex items-center gap-2 flex-wrap">
-        <h1>재난 행동 매뉴얼</h1>
-        <div class="flex items-center gap-1.5 ml-2">
-          <button type="button" id="tabBtnChat" onclick="switchMainTab('chat')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400">💬 AI 챗봇</button>
-          <button type="button" id="tabBtnChecklist" onclick="switchMainTab('checklist')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">🎒 생존배낭·비상연락 점검표</button>
-        </div>
-      </div>
-      <div class="header-actions"><button id="installPwaBtn" onclick="openOfflineDownloadModal()">오프라인 저장</button><button id="settingsButton" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">설정</button></div>
-    </header>
-
-    <section id="chatTabSection" class="flex-1 flex flex-col min-h-0">
-    <section class="mode-picker">
-      <label for="engineModeSelect">답변 모드</label>
-      <select id="engineModeSelect" onchange="onEngineModeChange(this.value)"
-          class="w-full bg-slate-950 border border-sky-500/60 rounded-lg px-3 py-2 text-xs font-semibold text-white focus:outline-none">
-          <option value="offline_rag" selected>무료 · API 없이 사용</option>
-          <option value="gemini_api">Gemini API</option>
-          <option value="opensource_llm">로컬 Ollama</option>
-          <option value="cloud_api">기존 클라우드 설정</option>
-        </select>
-      <div class="flex items-center gap-1.5 flex-wrap mt-2">
-        <span class="text-[11px] text-slate-400 font-semibold mr-1">출처 필터:</span>
-        <button type="button" data-src-filter="ALL" onclick="setSourceFilter('ALL')" class="src-filter-pill text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-600 text-white border border-sky-400">전체</button>
-        <button type="button" data-src-filter="KO_ONLY" onclick="setSourceFilter('KO_ONLY')" class="src-filter-pill text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">한국 매뉴얼</button>
-        <button type="button" data-src-filter="EN_ONLY" onclick="setSourceFilter('EN_ONLY')" class="src-filter-pill text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">FEMA·미군 교범</button>
-        <button type="button" data-src-filter="WEB_ONLY" onclick="setSourceFilter('WEB_ONLY')" class="src-filter-pill text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700">생존도서관 웹</button>
-      </div>
-      <div id="geminiAccess" hidden>
-        <label for="geminiKey">Gemini API 키</label>
-        <input id="geminiKey" type="password" autocomplete="off" placeholder="이 탭에서 사용할 키 입력">
-        <small>질문과 참고 문서 발췌를 Google에 보냅니다. 키는 이 탭을 닫으면 지워집니다.</small>
-      </div>
-    </section>
-
-    <!-- 상황별 10초 퀵 행동 카드 바 -->
-    <div id="quickActionBar" class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center gap-2 overflow-x-auto flex-shrink-0">
-      <span class="text-[11px] font-bold text-amber-300 whitespace-nowrap">⚡ 10초 퀵 행동:</span>
-      <button type="button" onclick="showQuickScenario('air_raid')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-rose-200 border border-rose-700/60 whitespace-nowrap">🚨 공습경보</button>
-      <button type="button" onclick="showQuickScenario('cbrn')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900 text-amber-200 border border-amber-700/60 whitespace-nowrap">☣️ 화생방</button>
-      <button type="button" onclick="showQuickScenario('nuclear')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-yellow-950/70 hover:bg-yellow-900 text-yellow-200 border border-yellow-700/60 whitespace-nowrap">☢️ 핵폭발 72시간</button>
-      <button type="button" onclick="showQuickScenario('power')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-indigo-950/70 hover:bg-indigo-900 text-indigo-200 border border-indigo-700/60 whitespace-nowrap">🔌 정전·단수</button>
-      <button type="button" onclick="showQuickScenario('first_aid')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/60 whitespace-nowrap">🩹 응급처치·지혈</button>
-      <button type="button" onclick="showQuickScenario('water')" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-950/70 hover:bg-sky-900 text-sky-200 border border-sky-700/60 whitespace-nowrap">💧 식수 정화</button>
-    </div>
-
-    <div id="chatContainer" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5"></div>
-
-    <!-- 앱 내 PDF 페이지 바로보기 + 한국어 번역 분할 모달 (오프라인/웹앱 겸용) -->
-    <div id="pdfViewerModal" class="fixed inset-0 bg-black/85 z-50 hidden flex flex-col p-2 sm:p-5">
-      <div class="bg-slate-900 border border-slate-700 rounded-2xl flex-1 flex flex-col overflow-hidden shadow-2xl">
-        <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 flex-wrap">
-          <div class="flex items-center gap-2 min-w-0">
-            <span class="text-lg">📄</span>
-            <h3 id="pdfModalTitle" class="font-bold text-sm text-sky-300 truncate">원본 PDF 페이지 & 한국어 번역 뷰어</h3>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
-            <button type="button" onclick="stepPdfModalPage(-1)"
-              class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold">
-              ◀ 이전 쪽
-            </button>
-            <span id="pdfModalPageBadge" class="text-xs px-2.5 py-1 rounded bg-slate-950 text-sky-300 font-bold border border-slate-700">
-              1쪽
-            </span>
-            <button type="button" onclick="stepPdfModalPage(1)"
-              class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold">
-              다음 쪽 ▶
-            </button>
-            <button type="button" onclick="translateCurrentModalPageOnDemand()"
-              class="text-xs px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">
-              원문과 단어 풀이
-            </button>
-            <a id="pdfModalNewTabLink" href="#" target="_blank"
-              class="text-xs px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">
-              ↗ 새 창에서 PDF 열기
-            </a>
-            <button type="button" onclick="closePdfModal()"
-              class="text-xs px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold">
-              ✕ 닫기
-            </button>
-          </div>
-        </div>
-
-        <!-- 좌우 분할: 왼쪽 한국어 번역본 / 오른쪽 원본 PDF -->
-        <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-          <!-- 왼쪽: 오프라인/실시간 한국어 번역 패널 -->
-          <div class="w-full lg:w-5/12 bg-slate-950 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col overflow-hidden max-h-[45vh] lg:max-h-none">
-            <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
-              <span class="text-xs font-bold text-emerald-400">페이지 해석</span>
-              <span id="pdfModalTransStatus" class="text-[11px] text-slate-400">자동 번역 완료</span>
-            </div>
-            <div id="pdfModalKoreanText" class="p-4 flex-1 overflow-y-auto text-sm text-slate-100 leading-relaxed space-y-3 whitespace-pre-line">
-            </div>
-          </div>
-
-          <!-- 오른쪽: 원본 PDF 뷰어 -->
-          <div class="w-full lg:w-7/12 flex-1 flex flex-col bg-slate-900">
-            <iframe id="pdfModalIframe" src="" class="w-full flex-1 bg-slate-950 border-0"></iframe>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 바탕화면 오프라인 앱 + 32종 PDF 일괄 다운로드/설치 모달 -->
-    <div id="offlineDownloadModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
-      <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
-        <div class="flex items-center justify-between border-b border-slate-800 pb-3">
-          <h3 class="font-bold text-base text-white flex items-center gap-2">
-            <span>📦 바탕화면 오프라인 앱 + 전체 PDF(32종) 설치</span>
-          </h3>
-          <button onclick="closeOfflineDownloadModal()" class="text-slate-400 hover:text-white text-lg">✕</button>
-        </div>
-
-        <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
-          <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
-            <div class="font-bold text-emerald-400 text-sm">방법 1. 바탕화면 설치용 전체 패키지(.zip) 다운로드 (추천)</div>
-            <p>
-              <b>앱 실행 파일(<code>전시생존_AI챗봇_앱실행.bat</code>, <code>바탕화면에_앱아이콘_만들기.bat</code>)과 32종 한글·영문 원본 PDF(<code>data/</code> 폴더)가 모두 포함된 전체 패키지</b>를 컴퓨터에 한 번에 다운로드합니다. 압축 해제 후 인터넷이 완전히 끊겨도 PDF 페이지 열기까지 100% 작동합니다.
-            </p>
-            <a href="https://github.com/6250hijk-boop/war/archive/refs/heads/main.zip"
-              class="inline-block w-full text-center py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition">
-              📥 앱 + 32종 전체 원본 PDF 패키지 (.zip) 한 번에 다운로드
-            </a>
-          </div>
-
-          <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
-            <div class="font-bold text-sky-400 text-sm">방법 2. 현재 브라우저 앱(PWA)에 32종 PDF 오프라인 캐시 저장 & 앱 설치</div>
-            <p>
-              현재 웹앱의 오프라인 저장소(Cache Storage)에 32종 PDF 파일을 미리 전부 내려받아 두고 바탕화면 앱(PWA)으로 설치합니다.
-            </p>
-            <button onclick="precacheAllPdfsAndInstallApp()" id="precachePdfBtn"
-              class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs shadow transition">
-              📲 32종 PDF 오프라인 캐시 저장 및 앱 설치 시작
-            </button>
-            <div id="precacheProgressText" class="text-[11px] text-amber-300 hidden"></div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="p-3 sm:p-4 bg-slate-900 border-t border-slate-800">
-      <form id="chatForm" onsubmit="handleChatSubmit(event)" class="max-w-4xl mx-auto flex gap-2 items-center">
-
-        <input id="userInput" type="text"
-          aria-label="질문" placeholder="상황이나 궁금한 점을 입력하세요"
-          class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
-        <button type="submit" class="px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-sm shrink-0">
-          전송
-        </button>
-      </form>
-    </div>
-    </section>
-
-    <!-- 생존배낭·비상연락 점검표 탭 뷰 -->
-    <section id="checklistTabSection" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-slate-950">
-      <div class="max-w-4xl mx-auto space-y-5">
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-3">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <div>
-              <h2 class="text-lg font-bold text-sky-300">🎒 우리 집 생존배낭·비상 물품 점검표</h2>
-              <p class="text-xs text-slate-400">행안부 비상시 국민행동요령 &amp; 생존도서관 5대 영역 점검표 (자동 저장됨)</p>
-            </div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <label class="flex items-center gap-1.5 text-xs text-slate-300 cursor-pointer bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700">
-                <input type="checkbox" id="chkUncheckedOnly" onchange="renderChecklistTab()" />
-                <span>미준비 품목만</span>
-              </label>
-              <button type="button" onclick="window.print()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white">🖨️ 인쇄하기</button>
-              <button type="button" onclick="resetChecklist()" class="text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900 text-slate-300 border border-slate-700">초기화</button>
-            </div>
-          </div>
-          <div class="space-y-1">
-            <div class="flex justify-between text-xs font-bold">
-              <span id="checklistProgressText" class="text-emerald-300">0 / 0개 준비 완료</span>
-              <span id="checklistProgressPct" class="text-sky-300">0%</span>
-            </div>
-            <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
-              <div id="checklistProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-3">
-          <h3 class="text-base font-bold text-amber-300">📇 가족 비상 연락 &amp; 집결지 카드</h3>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div>
-              <label class="block text-slate-400 mb-1">1차 집결지 (집 근처 공터/학교)</label>
-              <input id="cardMeet1" type="text" oninput="saveEmergencyCard()" placeholder="예: OO초등학교 운동장" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">2차 집결지 (지정 민방위 대피소)</label>
-              <input id="cardMeet2" type="text" oninput="saveEmergencyCard()" placeholder="예: OO역 지하대피소" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">타 지역 비상 연락처 (가족/친척)</label>
-              <input id="cardRemoteContact" type="text" oninput="saveEmergencyCard()" placeholder="예: 고모 (010-0000-0000)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            </div>
-            <div>
-              <label class="block text-slate-400 mb-1">가족 복용약 · 혈액형 · 특이사항</label>
-              <input id="cardMedical" type="text" oninput="saveEmergencyCard()" placeholder="예: 혈압약, A형, 알레르기 없음" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
-            </div>
-          </div>
-        </div>
-
-        <div id="checklistCategoriesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
-      </div>
-    </section>
-  </main>
-
-  <script>
-    const KB = (window.WAR_KB || []).slice();
-    let activePdfFilter = 'ALL';
-    let chatHistory = [];
-
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-
-    // 오프라인 한↔영 대역 사전
-    const KO_TO_EN_DICT = {
-      '지진': ['earthquake'],
-      '여진': ['aftershock', 'earthquake'],
-      '핵': ['nuclear', 'detonation', 'blast', 'fallout'],
-      '핵폭발': ['nuclear detonation', 'blast', 'fallout', 'radiation', '72-hour', 'shelter'],
-      '방사능': ['radiation', 'radioactive', 'fallout', 'contamination'],
-      '낙진': ['fallout', 'radioactive fallout', 'radiation', 'decontamination'],
-      '72시간': ['72-hour', '72 hours', 'first 72 hours'],
-      '폭격': ['bombing', 'explosion', 'air raid', 'blast'],
-      '폭발': ['explosion', 'bombing', 'blast', 'detonation'],
-      '공습': ['air raid', 'attack', 'warning', 'siren', 'shelter'],
-      '경보': ['alert', 'warning', 'siren', 'WEA', 'EAS'],
-      '사이렌': ['siren', 'warning signal', 'alert'],
-      '대피': ['evacuate', 'shelter', 'get inside', 'stay inside'],
-      '대피소': ['shelter', 'fallout shelter', 'basement', 'underground'],
-      '화생방': ['CBRN', 'NBC', 'chemical', 'biological', 'radiological', 'gas mask'],
-      '화학': ['chemical', 'chemical emergency', 'nerve agent', 'toxic gas'],
-      '독가스': ['toxic gas', 'poison gas', 'chemical agent', 'upwind'],
-      '방독면': ['gas mask', 'protective mask', 'respirator'],
-      '제독': ['decontamination', 'remove outer clothing', 'soap and water'],
-      '생존배낭': ['emergency supply', 'go bag', 'emergency kit', '72-hour kit'],
-      '비상물품': ['emergency supply list', 'kit', 'supplies', 'food', 'water'],
-      '비상식량': ['emergency food', 'non-perishable food', 'ration', 'water'],
-      '물': ['water', 'drinking water', 'make water safe', 'purification', 'boil', 'bleach'],
-      '식수': ['drinking water', 'safe water', 'water purification', 'boil', 'bleach'],
-      '정수': ['water purification', 'make water safe', 'boiling', 'disinfection', 'filtration'],
-      '소독': ['disinfection', 'sanitize', 'bleach', 'chlorine', 'boil'],
-      '락스': ['bleach', 'household bleach', 'drops per gallon', 'unscented'],
-      '은신처': ['shelter', 'bivouac', 'lean-to', 'poncho shelter', 'debris hut'],
-      '셸터': ['shelter', 'poncho', 'lean-to', 'bivouac'],
-      '불': ['fire', 'fire craft', 'tinder', 'kindling', 'fuel'],
-      '부싯깃': ['tinder', 'kindling', 'fuel', 'spark'],
-      '식용식물': ['edible plants', 'universal edibility test'],
-      '방향': ['navigation', 'direction', 'compass', 'shadow-tip', 'north star'],
-      '신호': ['signaling', 'signal mirror', 'smoke', 'ground-to-air'],
-      '응급처치': ['first aid', 'lifesaving', 'airway', 'bleeding', 'shock'],
-      '출혈': ['bleeding', 'hemorrhage', 'direct pressure', 'pressure dressing', 'tourniquet'],
-      '지혈': ['stop bleeding', 'control bleeding', 'direct pressure', 'elevation', 'pressure point', 'tourniquet'],
-      '지혈대': ['tourniquet', 'arterial bleeding', 'amputation'],
-      '토니켓': ['tourniquet', 'bleeding'],
-      '기도': ['airway', 'open the airway', 'head-tilt', 'chin-lift', 'jaw-thrust'],
-      '쇼크': ['shock', 'elevate legs', 'keep warm'],
-      '골절': ['fracture', 'splint', 'broken bone', 'immobilize'],
-      '부목': ['splint', 'immobilize', 'fracture'],
-      '화상': ['burn', 'thermal burn', 'chemical burn', 'dressing'],
-      '저체온증': ['hypothermia', 'cold injury', 'frostbite'],
-      '위생': ['hygiene', 'sanitation', 'handwashing', 'preventing illness'],
-      '매듭': ['knot', 'knots', 'rope', 'hitch', 'bend', 'bowline', 'clove hitch'],
-      '로프': ['rope', 'knot', 'bowline', 'clove hitch', 'square knot', 'figure eight'],
-      '보우라인': ['bowline', 'rescue loop', 'fixed loop'],
-      '클로브히치': ['clove hitch', 'post', 'lashing'],
-      '사각매듭': ['square knot', 'reef knot'],
-      '팔자매듭': ['figure eight', 'figure-of-eight', 'stopper knot']
-    };
-
-    const EN_TO_KO_PHRASES = [
-      ['get inside, stay inside, stay tuned', '즉시 실내 대피(Get Inside) → 실내 대기(Stay Inside) → 재난방송 청취(Stay Tuned)'],
-      ['nuclear detonation', '핵폭발'],
-      ['radioactive fallout', '방사능 낙진'],
-      ['rolling boil for 1 minute', '1분 이상 팔팔 끓이기(가장 확실한 식수 살균법)'],
-      ['household bleach', '가정용 무향 락스(물 1갤런/3.8L당 8방울 넣고 30분 소독)'],
-      ['direct pressure', '직접 압박 지혈'],
-      ['pressure dressing', '압박 붕대 드레싱'],
-      ['tourniquet', '지혈대(토니켓 - 대량 동맥출혈·절단 시 상처 5~10cm 위 결속)'],
-      ['open the airway', '기도 확보(머리 기울임-턱 들어올리기)'],
-      ['universal edibility test', '식용 식물 판별 테스트(피부·입술·혀·소량 섭취 후 8시간 관찰)'],
-      ['shadow-tip method', '그림자 끝 법칙(막대기 그림자 이동으로 동서남북 방향 탐색)'],
-      ['bowline', '보우라인 매듭(절대 조여지지 않는 구조용 고정 고리 매듭)'],
-      ['clove hitch', '클로브 히치(기둥이나 말뚝에 로프를 고정하는 매듭)'],
-      ['square knot', '스퀘어 노트(사각매듭 - 같은 굵기 로프 연결 및 붕대 결속)'],
-      ['sheet bend', '시트 벤드(굵기가 다른 두 로프를 연결하는 매듭)'],
-      ['figure-of-eight', '8자 매듭(스토퍼 및 고리 매듭)'],
-      ['taut-line hitch', '타우트라인 히치(텐트·타프 줄 길이 조절 매듭)']
-    ];
-
-    function translateEnToKoOfflineJS(enText) {
-      let out = enText || '';
-      const matched = [];
-      const lower = out.toLowerCase();
-      for (const [enP, koM] of EN_TO_KO_PHRASES) {
-        if (lower.includes(enP)) {
-          matched.push(`• **${enP}** → ${koM}`);
-        }
-      }
-      out = out
-        .replace(/\b(\d+)\s*hours?\b/gi, '$1시간')
-        .replace(/\b(\d+)\s*minutes?\b/gi, '$1분')
-        .replace(/\b(\d+)\s*days?\b/gi, '$1일')
-        .replace(/\b(\d+)\s*gallons?\b/gi, '$1갤런(약 3.8L×$1)')
-        .replace(/\b(\d+)\s*drops?\b/gi, '$1방울');
-      if (matched.length > 0) {
-        return `🌐 **[오프라인 한·영 번역 해설]**\n${matched.join('\n')}\n\n📄 **[본문]**\n${out}`;
-      }
-      return out;
-    }
-
-    function rewriteBilingualQueryJS(rawQuery) {
-      const base = (rawQuery || '').trim();
-      const cleaned = base.replace(/[?!.,~"'()\[\]{}]/g, ' ').trim();
-      const koWords = cleaned.split(/\s+/).filter(w => w.length >= 2);
-      const koKws = [];
-      const enKws = [];
-
-      for (const w of koWords) {
-        const stripped = w.replace(/(은|는|이|가|을|를|에|에서|으로|로|과|와|도|만|의|이란|란|할\s*때|어떻게|무엇인가요|뭐야|알려줘|해줘)$/g, '').trim();
-        const cand = stripped.length >= 2 ? stripped : w;
-        if (!['어떻게', '무엇인가요', '알려줘', '해줘', '무엇'].includes(cand) && !koKws.includes(cand)) {
-          koKws.push(cand);
-        }
-      }
-
-      const fullLower = base.toLowerCase();
-      for (const [koTerm, enList] of Object.entries(KO_TO_EN_DICT)) {
-        if (fullLower.includes(koTerm)) {
-          for (const e of enList) {
-            if (!enKws.includes(e)) enKws.push(e);
-          }
-        }
-      }
-
-      const koStr = koKws.slice(0, 6).join(', ') || base;
-      const enStr = enKws.slice(0, 8).join(', ') || 'emergency survival manual';
-      return {
-        display: `🇰🇷 한글 검색어: [${koStr}] ⇄ 🇺🇸 영문 번역 검색어: [${enStr}]`,
-        searchQuery: `${base} ${koKws.join(' ')} ${enKws.join(' ')}`,
-        koKws,
-        enKws
-      };
-    }
-
-    const WAR_GUIDES_JS = [
-      {
-        match: q => ['핵', '핵폭발', '방사능', '낙진', '72시간', 'nuclear', 'fallout'].some(k => q.includes(k)),
-        title: '핵폭발 및 방사능 낙진 발생 시 생존 행동요령 (초기 72시간 가이드)',
-        direct: '핵폭발 발생 시 최우선 생존 원칙은 **"즉시 실내 대피(Get Inside) → 최소 24~72시간 실내 대기(Stay Inside) → 재난방송 청취(Stay Tuned)"**입니다. 섬광을 보면 절대 쳐다보지 말고 즉시 엎드려 충격파가 지나간 뒤 **10~15분 이내에 지하철역·지하주차장 또는 콘크리트 건물 중앙**으로 대피해야 치명적인 방사능 낙진을 피할 수 있습니다.',
-        explanation: '미 연방재난관리청(FEMA) 『Nuclear Detonation 72-Hour Guide』와 행정안전부 『2026 비상시 국민행동요령』에 따르면, 방사능 낙진(Fallout)은 핵폭발 후 **약 10~15분 뒤부터 지상으로 떨어지기 시작**합니다. 낙진 방사선량은 7시간이 지나면 초기의 1/10로, 49시간(약 2일)이 지나면 1/100로 급격히 줄어들기 때문에 초기 24~72시간 동안 두꺼운 콘크리트 건물이나 지하에 머무는 것이 생사를 결정합니다.',
-        steps: [
-          '**[폭발 순간]:** 섬광을 절대 바라보지 말고 폭발 반대 방향으로 즉시 엎드려 **양손으로 눈과 귀를 막고 입을 약간 벌려** 실명과 고막 파열을 막습니다.',
-          '**[10~15분 이내 지하·실내 대피 (Get Inside)]:** 폭풍이 지나간 즉시 낙진이 내리기 전에 **지하시설이나 다층 콘크리트 건물 정중앙**으로 들어갑니다(차량은 방사능 차폐력이 없으므로 버리고 건물로 대피).',
-          '**[오염 제거 (Decontamination)]:** 실외에 있었다면 건물 진입 즉시 **겉옷을 벗어 비닐봉지에 밀봉(방사능 오염의 최대 90% 제거)**하고, 노출된 피부와 머리를 비누와 물로 씻습니다(린스·컨디셔너는 방사성 입자를 모발에 고착시키므로 절대 사용 금지).',
-          '**[24~72시간 실내 대기 (Stay Inside)]:** 모든 창문과 환기구·에어컨을 닫고 밀폐한 뒤 당국의 안전 안내가 있을 때까지 최소 24~72시간 동안 외출하지 않습니다.'
-        ],
-        warning: '낙진이 집중적으로 쏟아지는 초기 24시간 안에 가족을 찾으러 밖으로 나가는 것이 가장 위험합니다.',
-        sources: '2026_비상시국민행동요령_홍보책자(최종).pdf (16~21쪽) / fema-nuclear-detonation-72-hour-2023.pdf (1~18쪽) / GTA11-1-6.pdf'
-      },
-      {
-        match: q => ['물', '식수', '정수', '끓이', '락스', '소독', 'water', 'bleach'].some(k => q.includes(k)),
-        title: '비상·전시 상황에서 오염된 물을 안전한 식수로 정수·소독하는 방법',
-        direct: '오염된 물을 가장 확실하게 식수로 만드는 방법은 **① 깨끗한 천·필터로 부유물을 거른 뒤 "1분 이상 팔팔 끓이기(Boiling)"**이며, 불을 피울 수 없을 때는 **② 무향 가정용 락스를 물 1갤런(3.8L)당 8방울(1L당 약 2방울) 넣고 30분간 소독**하는 방법을 사용합니다.',
-        explanation: 'FEMA 『Make Water Safe During an Emergency』 및 미 육군 생존교범(FM 21-76)에 따르면, 끓이기는 세균·바이러스·기생충을 100% 살균하는 가장 안전한 방법이며, 무향 염소 표백제(가정용 락스)는 연료가 없을 때 식수를 소독하는 표준 방법입니다.',
-        steps: [
-          '**1단계 [사전 여과]:** 물이 탁하면 끓이거나 소독하기 전에 깨끗한 천, 커피 필터, 또는 모래·숯·자갈 간이 여과기로 이물질을 먼저 걸러냅니다.',
-          '**2단계 방법 A [끓이기 (Boiling)]:** 물을 **1분 이상 팔팔 끓인 후(고지대에서는 3분간)** 식혀서 마십니다.',
-          '**2단계 방법 B [무향 락스 소독 (Bleach)]:** 향이나 세제가 없는 **가정용 무향 액체 락스(차아염소산나트륨 5~9%)**를 **맑은 물 3.8L(1갤런)당 8방울(1L당 2방울, 탁한 물은 2배)** 넣고 잘 저은 뒤 **30분간 대기**합니다(살짝 염소 냄새가 나야 정상 살균).',
-          '**2단계 방법 C [야전 수분 확보]:** 빗물, 이슬, 식물 증산작용(나뭇가지 비닐봉지 결속), 태양열 증류기(Solar Still)를 활용합니다.'
-        ],
-        warning: '방사능 물질이나 화학 독극물·연료에 오염된 물은 끓이거나 락스를 넣어도 독성이 사라지지 않으므로 절대 마시면 안 됩니다.',
-        sources: 'make-water-safe-during-emergency-p.pdf (1쪽) / Preventing_Illness_During_an_Emergency_KO_final.pdf / FM_3-05.70_(FM_21-76)_Survival_-_May_2002.pdf'
-      },
-      {
-        match: q => ['출혈', '지혈', '지혈대', '토니켓', '응급처치', '기도', '쇼크', '골절', '부목', 'bleeding', 'tourniquet'].some(k => q.includes(k)),
-        title: '전시·재난 야전 응급처치 (지혈·지혈대·기도확보·쇼크·골절)',
-        direct: '야전 응급처치의 4대 생명 구조 순서는 **① 기도 확보(Airway) → ② 출혈 지혈(Bleeding) → ③ 쇼크 처치(Shock) → ④ 골절 부목 고정(Splint)**입니다. 출혈 시 **직접 압박 → 심장보다 높이기(거상) → 지압점 압박** 순으로 지혈하고, 직접 압박으로 멈추지 않는 절단·대량 동맥 출혈에만 **지혈대(Tourniquet)**를 상처 5~10cm 위쪽에 결속합니다.',
-        explanation: '미 육군 응급처치 야전교범(FM 4-25-11 First Aid)과 특수부대 의무 핸드북(ST 31-91B)에서는 대량 출혈과 기도 폐쇄를 전장·재난 사망의 가장 큰 예방 가능 원인으로 꼽고 단계별 지혈 절차를 규정하고 있습니다.',
-        steps: [
-          '**1. 기도 확보 (Airway):** 의식이 없으면 **머리 기울임-턱 들어올리기(Head-tilt / Chin-lift)**(경추 손상 의심 시 **턱 밀어올리기 Jaw-thrust**)로 기도를 확보합니다.',
-          '**2. 단계별 지혈 (Control Bleeding):** 상처 위에 거즈를 대고 **5~10분간 강하게 직접 압박(Direct Pressure)**하고 출혈 부위를 심장보다 높입니다(피가 배어 나와도 기존 거즈를 떼지 말고 위에 덧대어 압박).',
-          '**3. 지혈대 (Tourniquet) 결속:** 팔다리 절단이나 치명적 동맥 출혈 시 **상처 위 5~10cm(관절 부위 제외)**에 폭 5cm 이상 띠를 묶고 막대기로 비틀어 지혈한 뒤, **환자 이마에 "T"자와 묶은 시각을 반드시 기록**합니다.',
-          '**4. 쇼크 예방 및 부목 고정:** 환자를 눕히고 다리를 15~30cm 높여 보온하며, 골절 시 뼈를 억지로 맞추지 말고 **골절 위·아래 관절을 포함해 부목(Splint)**으로 고정합니다.'
-        ],
-        warning: '한 번 묶은 지혈대(토니켓)는 임의로 느슨하게 풀면 독소 유입과 재출혈로 치명적인 쇼크가 오므로 의료진에게 인계할 때까지 절대 풀지 않습니다.',
-        sources: 'us-army-fm-4-25-11-first-aid-2002.pdf (Chapter 2~4) / ST31-91B.pdf / 한국어_종합_재난전쟁_생존매뉴얼.pdf'
-      },
-      {
-        match: q => ['매듭', '로프', '보우라인', '클로브', '스퀘어', '사각매듭', '팔자매듭', 'knot', 'bowline'].some(k => q.includes(k)),
-        title: '생존 및 인명 구조용 필수 로프 매듭법 (Basic Scout & Survival Knots)',
-        direct: '전시·재난 생존에서 꼭 알아야 할 6대 매듭은 **① 보우라인(절대 조여지지 않는 인명구조용 고정 고리), ② 클로브 히치(기둥·말뚝 고정), ③ 스퀘어 노트/사각매듭(같은 굵기 로프 연결·붕대 결속), ④ 시트 벤드(다른 굵기 로프 연결), ⑤ 8자 매듭(스토퍼·고리), ⑥ 타우트라인 히치(텐트·셸터 줄 길이 조절)**입니다.',
-        explanation: '『Basic Scout Knots』, 『Step By Step Basic Knots』 및 미 육군 생존교범(FM 21-76)의 매듭법은 셸터 구축, 고립자 구조, 부목·붕대 결속에 직접 활용됩니다.',
-        steps: [
-          '**1. 보우라인 (Bowline - 인명 구조용 고정 고리):** 원줄에 작은 고리를 만든 뒤 끝줄이 **고리 아래로 나와 → 원줄 뒤를 돌아 → 다시 고리 안으로** 들어갑니다. 하중이 걸려도 고리가 조여들지 않아 구조용으로 가장 안전합니다.',
-          '**2. 클로브 히치 (Clove Hitch - 기둥 고정):** 기둥에 로프를 X자로 교차해 두 번 감고 두 번째 줄 아래로 끝줄을 빼내어 고정합니다.',
-          '**3. 스퀘어 노트 (Square Knot / 사각매듭):** **"오른줄을 왼줄 위로, 다시 왼줄을 오른줄 위로"** 묶어 같은 굵기의 두 줄이나 압박붕대·삼각건을 묶습니다.',
-          '**4. 시트 벤드 (Sheet Bend):** 굵기가 서로 다른 두 로프를 연결할 때 굵은 줄을 U자로 접고 가는 줄로 감아 끼웁니다.',
-          '**5. 8자 매듭 (Figure-Eight) & 타우트라인 히치 (Taut-Line Hitch):** 8자 매듭은 줄 끝 이탈 방지 및 등반 고리에, 타우트라인 히치는 은신처(타프·텐트) 줄의 장력 조절에 사용합니다.'
-        ],
-        warning: '사각매듭(Square Knot)은 큰 충격이나 하중이 걸리면 풀릴 수 있으므로 인명 구조나 하강용 생명줄에는 절대 사용하지 말고 반드시 보우라인이나 8자 고리 매듭을 써야 합니다.',
-        sources: 'BasicScoutKnots-All.pdf (1~20쪽) / Step_By_Step_Basic_Knots.pdf / scout-adventures-simple-knots-guide.pdf'
-      },
-      {
-        match: q => ['화생방', '화학', '생물학', '방독면', '독가스', '제독', 'chemical', 'cbrn'].some(k => q.includes(k)),
-        title: '화생방(화학·생물학·독가스) 공격 시 대피 및 행동요령',
-        direct: '화생방(화학·독가스) 공격 시에는 **즉시 방독면(또는 젖은 수건)으로 호흡기를 막고**, 대부분의 독가스는 공기보다 무거워 바닥과 지하로 가라앉으므로 **지하가 아닌 "건물 상층부(위층)나 고지대" 및 바람이 불어오는 방향(풍상측)**으로 대피해 실내를 완전 밀폐해야 합니다.',
-        explanation: '『Chemical_Emergencies_KO_final.pdf』와 『2026 비상시 국민행동요령』, 미 육군 화생방 교범(FM 203-5)에서 강조하는 핵심은 **폭격/핵공격은 "지하 대피", 화학/독가스 공격은 "지상 고층·고지대 대피 및 실내 밀폐"**라는 점입니다.',
-        steps: [
-          '**1. 호흡기 즉각 보호:** 방독면을 즉시 착용하거나, 없을 경우 젖은 수건·손수건으로 코와 입을 막고 비닐·우의로 피부 노출을 차단합니다.',
-          '**2. 대피 방향 (고지대·상층부 & 풍상측):** 실외에서는 바람이 불어오는 방향(또는 바람의 직각 방향)과 높은 지대로 이동하고, 건물 안에서는 **위층(상층부) 창문이 적은 방**으로 대피합니다.',
-          '**3. 실내 밀폐 (Shelter-in-Place):** 에어컨·환풍기를 즉시 끄고 창문, 문틈, 환기구를 젖은 수건과 접착테이프·비닐로 완전히 밀폐합니다.',
-          '**4. 오염 제거 (제독):** 노출 시 오염된 옷은 머리 위로 벗지 말고 가위로 잘라 비닐봉지에 밀봉한 뒤, 다량의 흐르는 물과 비누로 피부와 눈을 15분 이상 씻어냅니다.'
-        ],
-        warning: '화학 가스 경보 시 지하철역이나 지하실로 내려가면 무거운 독가스가 고여 훨씬 위험하므로 반드시 지상 상층부로 대피해야 합니다.',
-        sources: 'Chemical_Emergencies_KO_final.pdf (1~3쪽) / 2026_비상시국민행동요령_홍보책자(최종).pdf (14~19쪽) / FM203-5.pdf / GTA11-1-7.pdf'
-      },
-      {
-        match: q => ['생존배낭', '비상물품', '준비물', '비상식량', '키트', '가방', '경보', '공습경보', '경계경보', '사이렌', '폭격'].some(k => q.includes(k)),
-        title: '비상 생존배낭 필수 물품 및 민방위 경보(경계·공습) 행동요령',
-        direct: '**경계경보**(1분 평탄음)는 대피 준비, **공습경보**(3분 파상음)는 즉시 **지하대피소로 대피**하는 신호입니다. 대피 시에는 최소 72시간(3일)을 버틸 수 있는 **식수(1인 하루 4L), 무조리 비상식량, 구급함·상비약, 손전등·건전지 라디오, 방독면·보온포**가 든 생존배낭을 휴대해야 합니다.',
-        explanation: '행정안전부 『2026 비상시 국민행동요령』 및 FEMA 『emergency-supply-list_korean.pdf』, 『Bombing_Explosions_KO_final.pdf』를 통합한 핵심 기준입니다.',
-        steps: [
-          '**1. 민방위 경보 구분:** **경계경보**(1분간 평탄한 사이렌) → 가스·전기 차단 및 생존배낭 준비 / **공습경보**(3분간 오르내리는 파상음) → 계단을 이용해 지하 민방위 대피소로 즉시 대피 / **화생방경보**(음성방송) → 방독면 착용 및 건물 상층부 밀폐 대피',
-          '**2. 72시간 생존배낭 필수 품목:** ① 식수(1인당 1일 2~4L, 최소 3일분) 및 통조림·에너지바·건빵 등 무조리 식량, ② 건전지식 라디오·손전등·보조배터리·호루라기, ③ 구급상자·개인 처방약·무향 락스(식수 소독용), ④ 방독면·마스크·은박 보온포·우의·접착테이프·멀티툴·소액 현금',
-          '**3. 폭격·폭발 순간 행동:** 유리창에서 멀리 떨어져 책상 밑이나 내력벽 모서리에 엎드려 머리와 가슴을 보호하고, 엘리베이터는 절대 이용하지 않습니다.'
-        ],
-        warning: '비상식량, 생수, 건전지, 상비약은 매년 1~2회 유통기한을 확인하여 주기적으로 교체해야 합니다.',
-        sources: '2026_비상시국민행동요령_홍보책자(최종).pdf (6~15쪽) / emergency-supply-list_korean.pdf / Bombing_Explosions_KO_final.pdf'
-      },
-      {
-        match: q => ['은신처', '셸터', '불피우', '부싯깃', '식용식물', '독초', '방향', '길찾기', '나침반', '야전'].some(k => q.includes(k)),
-        title: '야전 생존 기술 (은신처 구축 · 불 피우기 · 방향 찾기 · 식용식물 판별)',
-        direct: '고립된 야전 생존(미 육군 생존교범 FM 21-76 / ATP 3-50-21)의 핵심은 **① 지면 냉기를 차단한 은신처(Shelter)와 3단계 불 피우기(부싯깃 Tinder → 잔가지 Kindling → 주땔감 Fuel), ② 그림자 끝 법칙(Shadow-Tip Method)을 통한 동서남북 방향 찾기, ③ 식용 식물 판별 테스트(Universal Edibility Test)**입니다.',
-        explanation: '미 육군 생존교범(FM 21-76 / FM 3-05.70 / ATP 3-50-21)의 핵심 야전 생존 지침을 한국어로 번역·요약한 내용입니다.',
-        steps: [
-          '**1. 은신처(Shelter) 구축:** 낙석·침수 위험이 없고 바람을 막아주는 곳에 우의(판초) 경사형 셸터(Lean-to)나 낙엽 은신처(Debris Hut)를 짓고, **바닥에 마른 낙엽·나뭇가지를 두껍게 깔아 지면으로 빼앗기는 체온을 차단**합니다.',
-          '**2. 불 피우기 3요소 (Fire Craft):** **부싯깃(Tinder: 마른 풀·자작나무 껍질·솜) → 소형 땔감(Kindling: 연필 굵기 마른 잔가지) → 주 땔감(Fuel: 굵은 마른 나무)**을 미리 모아 원뿔형(Tepee)으로 쌓고 점화합니다.',
-          '**3. 나침반 없이 방향 찾기 (Shadow-Tip Method):** 1m 막대기를 땅에 수직으로 꽂고 첫 그림자 끝(서쪽 West)과 15~20분 뒤 두 번째 그림자 끝(동쪽 East)을 이으면 동-서 축을 정확히 찾을 수 있습니다.',
-          '**4. 식용 식물 판별 (Universal Edibility Test):** 모르는 식물은 피부 문지르기 → 입술 → 혀(15분) → 씹기(15분) → 소량 삼킨 후 **8시간 경과 관찰** 순으로 테스트하며, **야생 버섯과 우유빛 수액 식물은 절대 섭취하지 않습니다.**'
-        ],
-        warning: '야생 버섯은 식용 테스트로도 독성을 판별할 수 없으므로 야전에서 절대 먹어서는 안 됩니다.',
-        sources: 'FM_3-05.70_(FM_21-76)_Survival_-_May_2002.pdf (Chapter 5, 7, 9, 18) / Survival (ATP 3-50-21).pdf'
-      }
-    ];
-
-    function initApp() {
-      const savedKey = localStorage.getItem('WAR_GEMINI_API_KEY') || localStorage.getItem('SAFETY_GEMINI_API_KEY') || '';
-      if (savedKey) {
-        document.getElementById('apiKeyInput').value = savedKey;
-
-        updateKeyStatus(true);
-      }
-      const picker = document.getElementById('engineModeSelect');
-      const savedMode = localStorage.getItem('WAR_ANSWER_MODE');
-      picker.value = Array.from(picker.options).some(option => option.value === savedMode) ? savedMode : 'offline_rag';
-      onEngineModeChange(picker.value);
-      updateKbBadge();
-      resetWelcomeMessage();
-    }
-
-    function updateKbBadge() {
-      const koCnt = KB.filter(c => c.lang === 'ko').length;
-      const enCnt = KB.filter(c => c.lang === 'en').length;
-      document.getElementById('kbCountBadge').innerText = `• 총 ${KB.length}개 한·영 청크 (🇰🇷 한글 ${koCnt} + 🇺🇸 영문번역 ${enCnt})`;
-    }
-
-    function updateKeyStatus(hasKey) {
-      const el = document.getElementById('apiKeyStatus');
-      if (!el) return;
-      if (hasKey) {
-        el.innerHTML = '<span class="text-emerald-400 font-semibold">🔒 API 키가 브라우저에 안전하게 연결되었습니다.</span>';
-      } else {
-        el.innerHTML = '키는 내 브라우저(localStorage)에만 안전하게 저장됩니다.';
-      }
-    }
-
-    function saveApiKey(val) {
-      const t = (val || '').trim();
-      if (t) {
-        localStorage.setItem('WAR_GEMINI_API_KEY', t);
-        localStorage.setItem('SAFETY_GEMINI_API_KEY', t);
-        updateKeyStatus(true);
-      } else {
-        localStorage.removeItem('WAR_GEMINI_API_KEY');
-        updateKeyStatus(false);
-      }
-    }
-
-    function onEngineModeChange(mode) {
-      localStorage.setItem('WAR_ANSWER_MODE', mode);
-      document.getElementById('geminiAccess').hidden = mode !== 'gemini_api';
-      document.getElementById('modeInfoOffline').classList.toggle('hidden', mode !== 'offline_rag');
-      document.getElementById('modeInfoOpensource').classList.toggle('hidden', mode !== 'opensource_llm');
-      document.getElementById('modeInfoCloudApi').classList.toggle('hidden', mode !== 'cloud_api');
-
-    }
-
-    function toggleSidebar() {
-      const sidebar = document.getElementById('sidebar');
-      const open = sidebar.classList.toggle('is-open');
-      document.getElementById('settingsButton').setAttribute('aria-expanded', String(open));
-      (open ? sidebar.querySelector('button') : document.getElementById('settingsButton')).focus();
-      document.getElementById('sidebarOverlay').classList.toggle('hidden');
-    }
-
-    function resetWelcomeMessage() {
-      chatHistory = [];
-      const container = document.getElementById('chatContainer');
-      container.innerHTML = `<section class="welcome"><h2>어떤 상황인가요?</h2><div class="examples"><button type="button">지금 지진이 났어. 어떻게 해?</button><button type="button">비상가방에 무엇을 준비할까?</button></div></section>`;
-      container.querySelectorAll('.examples button').forEach(button => {
-        button.onclick = () => askSample(button.textContent);
-      });
-    }
-
-    function clearChat() { earthquakeContext = null; resetWelcomeMessage(); }
-
-    function askSample(q) {
-      document.getElementById('userInput').value = q;
-      handleChatSubmit(new Event('submit'));
-    }
-
-    function retrieveBilingualChunksJS(bilingualInfo, topK = 4, mode = 'mmr') {
-      let pool = KB;
-      if (activePdfFilter === 'KO_ONLY') pool = KB.filter(c => c.lang === 'ko' && !String(c.file_name || '').startsWith('survivalism.kr'));
-      else if (activePdfFilter === 'EN_ONLY') pool = KB.filter(c => c.lang === 'en');
-      else if (activePdfFilter === 'WEB_ONLY') pool = KB.filter(c => String(c.file_name || '').startsWith('survivalism.kr') || !!c.source_url);
-      else if (activePdfFilter !== 'ALL') pool = KB.filter(c => c.file_name === activePdfFilter);
-      if (pool.length === 0) return [];
-
-      const allTerms = bilingualInfo.searchQuery
-        .toLowerCase()
-        .replace(/[^\w가-힣]+/g, ' ')
-        .split(/\s+/)
-        .filter(t => t.length >= 2);
-
-      const scored = pool.map(chunk => {
-        const textLower = chunk.content.toLowerCase();
-        let score = 0;
-        for (const tok of allTerms) {
-          if (textLower.includes(tok)) {
-            score += (tok.length >= 3 ? 4.5 : 1.8);
-          }
-        }
-        for (const enP of bilingualInfo.enKws) {
-          if (enP.length >= 4 && textLower.includes(enP.toLowerCase())) score += 6.0;
-        }
-        for (const koP of bilingualInfo.koKws) {
-          if (koP.length >= 2 && textLower.includes(koP.toLowerCase())) score += 6.0;
-        }
-        return { chunk, score };
-      }).filter(result => result.score > 0).sort((a, b) => b.score - a.score);
-
-      if (mode !== 'mmr') return scored.slice(0, topK).map(s => s.chunk);
-
-      const candidates = scored.slice(0, Math.max(20, topK * 5));
-      const selected = [];
-      while (selected.length < topK && candidates.length > 0) {
-        let bestIdx = 0;
-        let bestMmr = -Infinity;
-        for (let i = 0; i < candidates.length; i++) {
-          const cand = candidates[i];
-          let penalty = 0;
-          for (const sel of selected) {
-            if (sel.file_name === cand.chunk.file_name && sel.page === cand.chunk.page) penalty = Math.max(penalty, 8.0);
-            else if (sel.file_name === cand.chunk.file_name && Math.abs(sel.page - cand.chunk.page) <= 2) penalty = Math.max(penalty, 3.5);
-          }
-          const mmr = cand.score - penalty;
-          if (mmr > bestMmr) { bestMmr = mmr; bestIdx = i; }
-        }
-        selected.push(candidates.splice(bestIdx, 1)[0].chunk);
-      }
-      return selected;
-    }
-
-    function synthesizeKoreanAnswerJS(userQuery, retrievedDocs, bilingualInfo) {
-      const searchContext = `${userQuery} ${bilingualInfo.koKws.join(' ')} ${bilingualInfo.enKws.join(' ')}`.toLowerCase();
-      for (const g of WAR_GUIDES_JS) {
-        if (g.match(searchContext)) {
-          const matchedFiles = [...new Set(retrievedDocs.slice(0, 4).map(d => `${d.file_name} (${d.page}쪽)`))].join(' / ');
-          return (
-            `### 🎯 핵심 답변 (${g.title})\n${g.direct}\n\n` +
-            `### 💡 원리 및 상세 해설 (한·영 매뉴얼 통합)\n${g.explanation}\n\n` +
-            `### ✅ 단계별 생존·행동 수칙\n` +
-            g.steps.map(s => `- ${s}`).join('\n') +
-            `\n\n### ⚠️ 핵심 주의사항\n- ${g.warning}\n\n` +
-            `> 📖 **참고 매뉴얼 출처:** [${g.sources}] 및 검색 문서 [${matchedFiles}]`
-          );
-        }
-      }
-
-      const points = [];
-      const srcList = [];
-      for (const doc of retrievedDocs.slice(0, 4)) {
-        const langTag = doc.lang === 'en' ? '🇺🇸 영문→🇰🇷 한국어 완역' : '🇰🇷 한국어 매뉴얼';
-        srcList.push(`${doc.file_name} (${doc.page}쪽 · ${langTag})`);
-        const koPart = getChunkKoreanText(doc);
-        const lines = koPart.split(/\n|(?<=\.)\s+/).map(l => l.trim()).filter(l => l.length > 8 && !l.startsWith('[') && !l.startsWith('🌐') && !l.startsWith('📄'));
-        for (const l of lines.slice(0, 2)) {
-          points.push(`- **[${doc.file_name} ${doc.page}쪽]** ${l.slice(0, 260)}`);
-        }
-      }
-      const briefLine = points.length > 0
-        ? points[0].replace(/^- \*\*\[.*?\]\*\*\s*/, '')
-        : `질문하신 '${userQuery}'에 대한 한글·영문 매뉴얼 검색 결과입니다.`;
-      return (
-        `### 🎯 핵심 답변\n**${briefLine}**\n\n` +
-        `### ✅ 매뉴얼 검색 및 한국어 번역 상세 내용\n` +
-        (points.length > 0 ? points.join('\n') : '- 아래 참고한 매뉴얼 출처 및 한국어 번역 원문을 확인해 주세요.') +
-        `\n\n> 📖 **출처:** [${[...new Set(srcList)].join(' / ')}]`
-      );
-    }
-
-    // 답변 텍스트를 [간단 핵심 답변]과 [자세히 보기 상세 내용]으로 자동 분리
-    function splitBriefAndDetail(markdownText) {
-      const text = (markdownText || '').trim();
-      // 두 번째 '### ' 헤더(💡, ✅, 📌, ⚠️ 등)가 나오는 지점을 기준으로 분리
-      const detailHeaderRegex = /\n+(?=###\s*(?:💡|✅|📌|⚠️|2\.|원리|상세|단계별|매뉴얼|관련))/;
-      const match = text.match(detailHeaderRegex);
-      if (match && match.index > 0) {
-        return {
-          brief: text.slice(0, match.index).trim(),
-          detail: text.slice(match.index).trim()
-        };
-      }
-      // 문단이 여러 개인 경우 첫 문단만 간단 답변으로, 나머지는 자세히 보기로 분리
-      const paragraphs = text.split(/\n\n+/);
-      if (paragraphs.length >= 3) {
-        const firstCount = paragraphs[0].startsWith('###') ? 2 : 1;
-        return {
-          brief: paragraphs.slice(0, firstCount).join('\n\n').trim(),
-          detail: paragraphs.slice(firstCount).join('\n\n').trim()
-        };
-      }
-      return { brief: text, detail: '' };
-    }
-
-    async function handlePdfUpload(fileList) {
-      if (!fileList || fileList.length === 0) return;
-      const statusEl = document.getElementById('pdfUploadStatus');
-      const sel = document.getElementById('pdfFilterSelect');
-      statusEl.classList.remove('hidden');
-
-      for (const file of fileList) {
-        try {
-          statusEl.innerText = `⏳ [${file.name}] 추출 및 오프라인 한국어 번역 색인 중...`;
-          uploadedPdfBlobUrls[file.name] = URL.createObjectURL(file);
-          const arrayBuffer = await file.arrayBuffer();
-          const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
-          let added = 0;
-          for (let p = 1; p <= pdf.numPages; p++) {
-            const page = await pdf.getPage(p);
-            const tc = await page.getTextContent();
-            const raw = tc.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
-            if (raw.length < 20) continue;
-            const ascii = (raw.match(/[A-Za-z]/g) || []).length;
-            const ko = (raw.match(/[가-힣]/g) || []).length;
-            const isEn = ascii > 20 && ascii > ko * 1.5;
-            const content = isEn
-              ? `[${file.name} - ${p}쪽 (영문 매뉴얼 → 한국어 번역)]\n${translateEnToKoOfflineJS(raw)}\n\n[영문 원문 (Original English)]\n${raw}`
-              : `[${file.name} - ${p}쪽 (한국어 매뉴얼)]\n${raw}`;
-            KB.push({ id: KB.length, file_name: file.name, page: p, lang: isEn ? 'en' : 'ko', content });
-            added++;
-          }
-          const opt = document.createElement('option');
-          opt.value = file.name;
-          opt.textContent = `📙 [추가됨] ${file.name} (${added}청크)`;
-          sel.appendChild(opt);
-          updateKbBadge();
-          statusEl.innerText = `✅ [${file.name}] (${added}청크) 한·영 색인 완료!`;
-          appendMessage('assistant', `🎉 **\`${file.name}\`** 문서(총 ${added}개 청크)가 오프라인 한국어 번역과 함께 검색 지식베이스에 추가되었습니다!`);
-        } catch (err) {
-          statusEl.innerText = `⚠️ 오류: ${err.message}`;
-        }
-      }
-    }
-
-    // 인터넷 단절 시에도 marked.js 없이 동작하는 내장 오프라인 마크다운 렌더러
-    function renderMarkdownSafe(mdText) {
-      // 따옴표와 한글이 붙어 CommonMark 굵게(**) 닫힘이 실패하는 경우 교정
-      const normalized = (mdText || '')
-        .replace(/\*\*"([^"]+)"\*\*/g, '"**$1**"')
-        .replace(/\*\*'([^']+)'\*\*/g, "'**$1**'");
-
-      if (window.marked && typeof window.marked.parse === 'function') {
-        // 숫자 범위 물결표(예: 24~72 ... 10~15)가 GFM 취소선(<del>)으로 오인식되지 않도록 이스케이프
-        const safeText = normalized.replace(/~/g, '&#126;');
-        return window.marked.parse(safeText);
-      }
-      let html = normalized
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-      html = html
-        .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-        .replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-        .replace(/`(.+?)`/g, '<code>$1</code>')
-        .replace(/^- (.+)$/gm, '<li>$1</li>')
-        .replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`)
-        .replace(/\n\n+/g, '</p><p>');
-      return `<p>${html}</p>`;
-    }
-
-    // PWA 오프라인 서비스워커 등록 및 앱 설치 이벤트
-    let deferredInstallPrompt = null;
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./service-worker.js').catch(() => {});
-      });
-    }
-    window.addEventListener('beforeinstallprompt', e => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      const btn = document.getElementById('installPwaBtn');
-      if (btn) btn.classList.remove('hidden');
-    });
-    async function installOfflineApp() {
-      if (!deferredInstallPrompt) return;
-      deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-      // 설치 후에도 오프라인 PDF 저장 메뉴를 사용할 수 있다.
-    }
-
-    // 업로드한 PDF의 Blob URL 저장소 및 현재 모달 상태
-    const uploadedPdfBlobUrls = {};
-    let currentModalFile = '';
-    let currentModalPage = 1;
-
-    function getChunkKoreanText(chunk) {
-      if (!chunk) return '';
-      if (chunk.ko_text && chunk.ko_text.trim()) return chunk.ko_text.trim();
-      const raw = chunk.content || '';
-      if (raw.includes('[🇺🇸 영문 원문 (Original English)]')) {
-        return raw.split('[🇺🇸 영문 원문 (Original English)]')[0]
-          .replace(/^\[.*?\]\s*/, '')
-          .trim();
-      }
-      if (raw.includes('[영문 원문 (Original English)]')) {
-        return raw.split('[영문 원문 (Original English)]')[0]
-          .replace(/^\[.*?\]\s*/, '')
-          .trim();
-      }
-      return raw.replace(/^\[.*?\]\s*/, '').trim();
-    }
-
-    function getChunkEnglishText(chunk) {
-      if (!chunk) return '';
-      if (chunk.en_text && chunk.en_text.trim()) return chunk.en_text.trim();
-      const raw = chunk.content || '';
-      if (raw.includes('[🇺🇸 영문 원문 (Original English)]')) {
-        return raw.split('[🇺🇸 영문 원문 (Original English)]')[1].trim();
-      }
-      if (raw.includes('[영문 원문 (Original English)]')) {
-        return raw.split('[영문 원문 (Original English)]')[1].trim();
-      }
-      return '';
-    }
-
-    function getPdfPageUrl(fileName, pageNum) {
-      const p = pageNum || 1;
-      if (uploadedPdfBlobUrls[fileName]) {
-        return `${uploadedPdfBlobUrls[fileName]}#page=${p}`;
-      }
-      return `./data/${encodeURIComponent(fileName)}#page=${p}`;
-    }
-
-    // 오프라인 영문->한글 문장/단어 번역 보강기 (사전 번역되지 않은 기타 페이지 열람 시 오프라인 번역 지원)
-    const OFFLINE_WORD_MAP = {
-      'nuclear': '핵', 'detonation': '폭발', 'fallout': '방사능 낙진', 'radiation': '방사선/방사능',
-      'shelter': '대피소/은신처', 'inside': '실내로', 'stay': '머무르다', 'hours': '시간',
-      'minutes': '분', 'water': '물/식수', 'boil': '끓이다', 'boiling': '끓이기',
-      'bleach': '가정용 락스(염소 표백제)', 'drops': '방울', 'gallon': '갤런(3.8L)',
-      'filter': '여과하다/필터', 'clean': '깨끗한', 'safe': '안전한', 'emergency': '비상사태/응급',
-      'supply': '보급품/비상물품', 'kit': '키트', 'food': '식량', 'first aid': '응급처치',
-      'bleeding': '출혈', 'wound': '상처', 'pressure': '압박', 'dressing': '드레싱/거즈',
-      'bandage': '붕대', 'tourniquet': '지혈대(토니켓)', 'airway': '기도', 'breathing': '호흡',
-      'shock': '쇼크', 'fracture': '골절', 'splint': '부목', 'burn': '화상',
-      'chemical': '화학물질/화학무기', 'biological': '생물학', 'gas': '가스', 'mask': '방독면/마스크',
-      'decontamination': '제독/오염제거', 'wash': '씻다', 'soap': '비누', 'clothing': '의복/겉옷',
-      'remove': '제거하다/벗다', 'rope': '로프', 'knot': '매듭', 'loop': '고리',
-      'bowline': '보우라인 매듭', 'hitch': '히치 매듭', 'fire': '불/화재', 'tinder': '부싯깃',
-      'kindling': '잔가지 땔감', 'fuel': '주 땔감', 'plant': '식물', 'edible': '식용 가능한',
-      'poisonous': '독성이 있는', 'direction': '방향', 'north': '북쪽', 'south': '남쪽',
-      'east': '동쪽', 'west': '서쪽', 'shadow': '그림자', 'signal': '신호', 'rescue': '구조',
-      'warning': '경고/경보', 'alert': '경보', 'evacuate': '대피하다', 'basement': '지하층',
-      'building': '건물', 'window': '창문', 'door': '출입문', 'victim': '환자/부상자',
-      'casualty': '사상자/부상자', 'medical': '의료/의무', 'survival': '생존'
-    };
-
-    function offlineSentenceTranslateFallback(enRaw) {
-      let result = translateEnToKoOfflineJS(enRaw);
-      for (const [enW, koW] of Object.entries(OFFLINE_WORD_MAP)) {
-        const reg = new RegExp(`\\b${enW}\\b`, 'gi');
-        result = result.replace(reg, `${koW}(${enW})`);
-      }
-      return result;
-    }
-
-    async function renderModalKoreanTranslation(fileName, pageNum) {
-      const koBox = document.getElementById('pdfModalKoreanText');
-      const statusEl = document.getElementById('pdfModalTransStatus');
-      const p = pageNum || 1;
-
-      // 1) 로컬 지식베이스(KB)에 사전 번역된 한국어 완역본이 있는지 먼저 확인 (오프라인 0.01초 즉시 표시)
-      const matchedChunks = KB.filter(c => c.file_name === fileName && Number(c.page) === Number(p));
-      if (matchedChunks.length > 0) {
-        statusEl.innerText = '저장된 발췌문';
-        const koParts = matchedChunks.map((c, idx) => {
-          const koTxt = getChunkKoreanText(c);
-          const enTxt = getChunkEnglishText(c);
-          return `${p}쪽 ${enTxt ? '한국어 참고 해석' : '본문'}\n${koTxt}` +
-            (enTxt ? `\n\n────────────────────\n🇺🇸 **[영문 원문 (Original)]**\n${enTxt}` : '');
-        });
-        koBox.innerText = koParts.join('\n\n====================\n\n');
-        return;
-      }
-
-      // 2) KB에서 해당 페이지가 아직 없을 경우(예: 초대형 매뉴얼의 중간 페이지 이동 시) 자동으로 PDF에서 추출하여 번역 수행!
-      statusEl.innerText = '저장된 해석 없음';
-      koBox.innerText = '원본 PDF를 확인하거나 원문과 단어 풀이를 누르세요.';
-    }
-
-    async function translateCurrentModalPageOnDemand() {
-      const koBox = document.getElementById('pdfModalKoreanText');
-      const statusEl = document.getElementById('pdfModalTransStatus');
-      if (!currentModalFile) return;
-
-      statusEl.innerText = '⏳ 페이지 텍스트 추출 및 번역 중...';
-      koBox.innerText = `⏳ [${currentModalFile} - ${currentModalPage}쪽] 원문을 추출하여 한국어로 번역하고 있습니다...`;
-
-      const version = ++pdfViewVersion;
-      // 먼저 KB에 있는 청크 확인
-      const matched = KB.filter(c => c.file_name === currentModalFile && Number(c.page) === Number(currentModalPage));
-      let rawEn = matched.map(c => getChunkEnglishText(c) || getChunkKoreanText(c)).join('\n\n').trim();
-
-      // KB에 없는 페이지면 pdf.js로 ./data/파일명.pdf 의 해당 페이지에서 직접 추출
-      if (!rawEn && window.pdfjsLib) {
-        try {
-          const pdfUrl = uploadedPdfBlobUrls[currentModalFile] || `./data/${encodeURIComponent(currentModalFile)}`;
-          const pdf = await window.pdfjsLib.getDocument(pdfUrl).promise;
-          if (currentModalPage >= 1 && currentModalPage <= pdf.numPages) {
-            const page = await pdf.getPage(currentModalPage);
-            const tc = await page.getTextContent();
-            rawEn = tc.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
-          }
-        } catch (_) {}
-      }
-
-      if (version !== pdfViewVersion) return;
-      if (!rawEn) {
-        statusEl.innerText = '이미지 페이지';
-        koBox.innerText = '이 페이지는 텍스트가 없는 표지/그림 페이지이거나 스캔 이미지입니다. 오른쪽 원본 PDF 뷰어를 참고해 주세요.';
-        return;
-      }
-
-      statusEl.innerText = '오프라인 단어 풀이';
-      koBox.innerText = '주요 단어 풀이\n' + offlineSentenceTranslateFallback(rawEn) + '\n\n원문\n' + rawEn;
-    }
-
-    let pdfViewVersion = 0;
-    function openPdfAtPage(fileName, pageNum) {
-      pdfViewVersion++;
-      currentModalFile = fileName;
-      currentModalPage = Number(pageNum) || 1;
-      const url = getPdfPageUrl(currentModalFile, currentModalPage);
-      const modal = document.getElementById('pdfViewerModal');
-      const iframe = document.getElementById('pdfModalIframe');
-      const title = document.getElementById('pdfModalTitle');
-      const pageBadge = document.getElementById('pdfModalPageBadge');
-      const newTab = document.getElementById('pdfModalNewTabLink');
-
-      title.innerText = `${currentModalFile} — ${currentModalPage}쪽 (한국어 번역 + 원본 PDF)`;
-      pageBadge.innerText = `${currentModalPage}쪽`;
-      newTab.href = url;
-      iframe.src = url;
-      modal.classList.remove('hidden');
-
-      renderModalKoreanTranslation(currentModalFile, currentModalPage);
-    }
-
-    function stepPdfModalPage(delta) {
-      if (!currentModalFile) return;
-      const nextP = Math.max(1, currentModalPage + delta);
-      openPdfAtPage(currentModalFile, nextP);
-    }
-
-    function closePdfModal() {
-      pdfViewVersion++;
-      const modal = document.getElementById('pdfViewerModal');
-      const iframe = document.getElementById('pdfModalIframe');
-      iframe.src = 'about:blank';
-      modal.classList.add('hidden');
-    }
-
-    function openOfflineDownloadModal() {
-      document.getElementById('offlineDownloadModal').classList.remove('hidden');
-    }
-
-    function closeOfflineDownloadModal() {
-      document.getElementById('offlineDownloadModal').classList.add('hidden');
-    }
-
-    async function precacheAllPdfsAndInstallApp() {
-      const progressEl = document.getElementById('precacheProgressText');
-      progressEl.classList.remove('hidden');
-      const uniqueFiles = [...new Set(KB.map(c => c.file_name).filter(Boolean))];
-
-      if ('caches' in window) {
-        try {
-          const cache = await caches.open('war-survival-chatbot-offline-v3');
-          let done = 0;
-          for (const fname of uniqueFiles) {
-            done++;
-            progressEl.innerText = `⏳ 오프라인 PDF 저장 중 (${done}/${uniqueFiles.length}): ${fname}`;
-            const pdfUrl = `./data/${encodeURIComponent(fname)}`;
-            try {
-              const resp = await fetch(pdfUrl);
-              if (resp.ok) await cache.put(pdfUrl, resp);
-            } catch (_) {}
-          }
-          progressEl.innerText = `✅ 전체 ${uniqueFiles.length}종 원본 PDF 오프라인 저장이 완료되었습니다!`;
-        } catch (e) {
-          progressEl.innerText = `⚠️ 캐시 저장 중 오류: ${e.message}`;
-        }
-      }
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        await deferredInstallPrompt.userChoice;
-        deferredInstallPrompt = null;
-      }
-    }
-
-    function appendMessage(role, markdownText, meta = {}) {
-      const container = document.getElementById('chatContainer');
-      const wrap = document.createElement('div');
-      wrap.className = `max-w-4xl mx-auto flex gap-3 ${role === 'user' ? 'justify-end' : 'justify-start'}`;
-      const bubble = document.createElement('div');
-      if (role === 'user') {
-        bubble.className = 'bg-sky-600 text-white px-4 py-3 rounded-2xl rounded-tr-sm max-w-2xl text-sm shadow';
-        bubble.innerText = markdownText;
-      } else {
-        bubble.className = 'bg-slate-900 border border-slate-800 text-slate-100 p-4 rounded-2xl rounded-tl-sm w-full text-sm shadow space-y-3';
-        let html = '';
-        const parts = splitBriefAndDetail(markdownText);
-        html += `<div class="prose prose-invert max-w-none text-sm answer-body">${renderMarkdownSafe(parts.brief)}</div>`;
-        if (parts.detail) {
-          html += `
-            <details class="mt-2 rounded-xl bg-slate-950/90 border border-sky-500/30 overflow-hidden">
-              <summary class="cursor-pointer px-3.5 py-2.5 text-xs font-bold text-sky-300 hover:bg-sky-950/60 select-none flex items-center justify-between">
-                <span>자세히 보기</span>
-              </summary>
-              <div class="p-3.5 border-t border-slate-800 prose prose-invert max-w-none text-sm">
-                ${renderMarkdownSafe(parts.detail)}
-              </div>
-            </details>`;
-        }
-
-        bubble.innerHTML = html;
-        if (meta.sources?.length) {
-          const refs = document.createElement('nav');
-          refs.className = 'pdf-sources';
-          refs.setAttribute('aria-label', '참고 매뉴얼 출처');
-          refs.textContent = '참고 매뉴얼 출처';
-          const seen = new Set();
-          for (const source of meta.sources) {
-            const isWebSource = !!(source.source_url || String(source.file_name || '').startsWith('survivalism.kr'));
-            if (isWebSource) {
-              const webUrl = source.source_url || `https://${source.file_name}`;
-              if (seen.has(webUrl)) continue;
-              seen.add(webUrl);
-              const link = document.createElement('a');
-              link.href = webUrl;
-              link.target = '_blank';
-              link.rel = 'noopener noreferrer';
-              link.textContent = `🌐 생존도서관 원문 열기 · ${source.file_name} (${source.page}번 조각)`;
-              refs.appendChild(link);
-              continue;
-            }
-            const url = getPdfPageUrl(source.file_name, source.page);
-            if (seen.has(url)) continue;
-            seen.add(url);
-            const row = document.createElement('div');
-            row.className = 'flex items-center justify-between gap-2 flex-wrap';
-            const link = document.createElement('a');
-            link.href = url;
-            link.textContent = `📖 ${source.file_name} · ${source.page}쪽 바로 열기` + (source.lang === 'en' ? ' · 한국어 해석' : '');
-            link.onclick = event => {
-              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              openPdfAtPage(source.file_name, source.page);
-            };
-            const extLink = document.createElement('a');
-            extLink.href = url;
-            extLink.target = '_blank';
-            extLink.rel = 'noopener noreferrer';
-            extLink.className = 'text-xs text-slate-300 no-underline px-2 py-0.5 rounded bg-slate-800 border border-slate-700 hover:bg-slate-700';
-            extLink.textContent = `↗ ${source.page}쪽 새 창`;
-            row.appendChild(link);
-            row.appendChild(extLink);
-            refs.appendChild(row);
-          }
-          bubble.appendChild(refs);
-        }
-      }
-      wrap.appendChild(bubble);
-      container.appendChild(wrap);
-      container.scrollTop = container.scrollHeight;
-      return bubble;
-    }
-
-    async function callExternalLLM(apiKey, model, systemInstruction, userPrompt, geminiOnly = false) {
-      if (!geminiOnly && (apiKey.startsWith('sk-') || model.startsWith('gpt-'))) {
-        const gptModel = model.startsWith('gpt-') ? model : 'gpt-4o-mini';
-        const res = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: gptModel,
-            temperature: 0.1,
-            messages: [
-              { role: 'system', content: systemInstruction },
-              { role: 'user', content: userPrompt }
-            ]
-          })
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `OpenAI 오류 (${res.status})`);
-        return data.choices?.[0]?.message?.content || '';
-      }
-
-      const geminiModel = model.startsWith('gemini-') ? model : 'gemini-2.5-flash-lite';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify({
-          system_instruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
-          generationConfig: { temperature: 0.1, maxOutputTokens: 1100 }
-        })
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error?.message || `Gemini 오류 (${res.status})`);
-      return data.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '';
-    }
-
-    async function callOllamaLLM(ollamaUrl, ollamaModel, systemInstruction, userPrompt) {
-      const endpoint = `${ollamaUrl.replace(/\/$/, '')}/api/chat`;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          model: ollamaModel,
-          stream: false,
-          options: { temperature: 0.1 },
-          messages: [
-            { role: 'system', content: systemInstruction },
-            { role: 'user', content: userPrompt }
-          ]
-        })
-      });
-      if (!res.ok) throw new Error(`Ollama 연결 실패 (${res.status})`);
-      const data = await res.json();
-      return data.message?.content || '';
-    }
-
-    let earthquakeContext = null;
-
-    function earthquakeResponse(query) {
-      const q = query.replace(/\s+/g, '');
-      const previous = earthquakeContext;
-      earthquakeContext = null;
-      const explicit = /지진|여진/.test(q);
-      const car = /운전|자동차안|차안|차량안|차에타/.test(q);
-      const outdoors = /실외|길거리|길을?걷|건물밖|밖에있|거리에서|야외/.test(q);
-      const indoor = /실내|집안|집에|건물안/.test(q);
-      const stopped = /(?:흔들림|진동|지진|여진)(?:이|가|은|는)?(?:방금)?(?:멈췄|멎었|끝났|그쳤)/.test(q);
-      const shaking = /흔들려|흔들리고있|흔들리는데/.test(q);
-      const followup = previous && (stopped || shaking || car || outdoors || indoor || /나가도|대피해도/.test(q));
-      if (/지진해일|쓰나미|지하철|전철|엘리베이터안|화재|홍수/.test(q)) return '';
-      if (!explicit && !followup && !(shaking && /집|건물|바닥/.test(q))) return '';
-      if (/규모|진앙|진원|발생시각|몇시|어디서났/.test(q) && !/어떻게|대피|대처/.test(q)) {
-        return '실시간 지진 정보는 [기상청 날씨누리](https://www.weather.go.kr/)의 지진 정보에서 발생 시각과 지역을 확인하세요.';
-      }
-      if (/준비|훈련|대비|미리|평소|비상가방/.test(q) && !stopped && !shaking) return '';
-      if (!followup && !stopped && !shaking && !car && !outdoors &&
-          !/났|발생했|발생중|지금|방금|대피|대처|행동요령|어떻게|어떡/.test(q)) return '';
-      const place = car ? 'car' : outdoors ? 'outside' : indoor ? 'inside' : followup ? previous.place : '';
-      const afterShaking = stopped || (!shaking && followup && previous.stopped);
-      earthquakeContext = { place, stopped: Boolean(afterShaking) };
-      if (place === 'car') {
-        return '**차 안이라면** 운전자는 비상등을 켜고 서서히 감속해 도로 오른쪽에 정차하세요. 라디오의 지진 안내를 확인하세요.\n\n[행정안전부 장소별 행동요령](https://www.0404.go.kr/files/download/FILE_000000000100727/1)';
-      }
-      const during = '**흔들리는 동안** 실내에서는 튼튼한 탁자 아래로 들어가 머리와 몸을 보호하고 탁자 다리를 잡으세요. 흔들리는 중에 밖으로 뛰어나가지 마세요.';
-      const after = '**흔들림이 멈추면** 출구를 확보하고 계단으로 대피하세요. 엘리베이터는 이용하지 마세요.';
-      const outside = '**실외에서는** 가방이나 팔로 머리를 보호하고 건물과 담장에서 떨어진 공터로 이동하세요.';
-      const steps = place === 'outside' ? [outside, '낙하물에 주의하고 재난방송을 확인하세요.'] : afterShaking ? [after, outside, '여진으로 다시 흔들리면 현재 위치에서 먼저 몸을 보호하세요.'] : [during, after, outside];
-      return steps.map((step, i) => (i + 1) + '. ' + step).join('\n') +
-        '\n\n[행정안전부 지진 행동요령](https://m.safekorea.go.kr/safekorea-kor/em/emergency/emergency_eq2.html)';
-    }
-
-    async function handleChatSubmit(e) {
-      e.preventDefault();
-      const inputEl = document.getElementById('userInput');
-      const query = inputEl.value.trim();
-      if (!query) return;
-      inputEl.value = '';
-      document.querySelector('.welcome')?.remove();
-      appendMessage('user', query);
-      const immediateAnswer = earthquakeResponse(query);
-      if (immediateAnswer) {
-        appendMessage('assistant', immediateAnswer);
-        return;
-      }
-
-      const engineMode = document.getElementById('engineModeSelect').value;
-      const apiKey = document.getElementById('apiKeyInput').value.trim();
-      const model = document.getElementById('modelSelect').value;
-      const ollamaModel = document.getElementById('ollamaModelSelect').value;
-      const ollamaUrl = document.getElementById('ollamaUrlInput').value.trim();
-      const topK = parseInt(document.getElementById('topKRange').value, 10) || 4;
-      const searchType = document.getElementById('searchTypeSelect').value;
-
-      // 1. 한국어 질문 -> 한·영 교차 검색어 자동 확장
-      const bilingualInfo = rewriteBilingualQueryJS(query);
-      // 2. 한글 + 영문 PDF 통합 MMR 검색
-      const retrieved = retrieveBilingualChunksJS(bilingualInfo, topK, searchType);
-      if (!retrieved.length) {
-        appendMessage('assistant', '선택한 매뉴얼에서 관련 지침을 찾지 못했어요. 재난 종류와 현재 상황을 조금 더 구체적으로 알려 주세요.');
-        return;
-      }
-      const contextText = retrieved.map((doc, idx) =>
-        `[문서 ${idx + 1} | 출처: ${doc.file_name} (${doc.page}쪽)]\n${doc.content.slice(0, 750)}`
-      ).join('\n\n---\n\n');
-      const sysPrompt =
-        '너는 전시·재난·생존·응급처치 전문 AI 튜터다.\n' +
-        '[참고 문서]에는 한국어 문서와 영문 문서(FEMA, 미 육군 생존·응급처치 교범, 스카우트 매듭법 등)가 함께 들어 있다.\n' +
-        '영문 문서에서 찾은 내용도 반드시 자연스럽고 정확한 한국어로 번역·통합하여 다음 4단계 구조로 설명하라:\n' +
-        '1) ### 🎯 핵심 답변: 질문에 대한 명확한 한국어 결론 2~3문장\n' +
-        '2) ### 💡 원리 및 상세 해설: 왜 그렇게 행동해야 하는지 원리·배경 설명\n' +
-        '3) ### ✅ 단계별 생존·행동 수칙: 구체적인 절차와 수치를 3~5개 항목으로 정리\n' +
-        '4) > 📖 **출처:** 참고한 한글·영문 문서명과 페이지 번호 표기\n\n' +
-        `[참고 문서]\n${contextText}`;
-
-      // 3. 선택된 모드에 따라 한국어 답변 생성
-      let answer = '';
-      if (engineMode === 'gemini_api') {
-        const keyInput = document.getElementById('geminiKey');
-        if (!keyInput.value.trim()) {
-          appendMessage('assistant', 'Gemini API 키를 입력한 뒤 질문을 다시 보내세요. 키 없이 사용하려면 무료 모드를 선택하세요.');
-          inputEl.value = query;
-          keyInput.focus();
-          return;
-        }
-        const pending = appendMessage('assistant', 'Gemini가 매뉴얼을 확인하고 있어요…');
-        try {
-          answer = await callExternalLLM(keyInput.value.trim(), 'gemini-3.5-flash-lite', sysPrompt, query, true);
-          if (!answer.trim()) throw new Error('empty');
-        } catch {
-          appendMessage('assistant', 'Gemini 답변을 받지 못했어요. 연결, API 키와 사용 한도를 확인하거나 무료 모드로 전환하세요.');
-          return;
-        } finally {
-          pending.parentElement.remove();
-        }
-      } else if (engineMode === 'offline_rag') {
-        answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
-      } else if (engineMode === 'opensource_llm') {
-        const loadingBubble = appendMessage('assistant', `⏳ 무료 오픈소스 LLM (${ollamaModel})이 한·영 문서를 한국어로 종합 중입니다...`);
-        try {
-          answer = await callOllamaLLM(ollamaUrl, ollamaModel, sysPrompt, query);
-          loadingBubble.parentElement.remove();
-        } catch (_) {
-          loadingBubble.parentElement.remove();
-          answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
-        }
-      } else {
-        if (!apiKey) {
-          answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
-        } else {
-          const loadingBubble = appendMessage('assistant', `⏳ Gemini 초경량 모델(${model})이 한·영 문서를 한국어로 종합 중입니다...`);
-          try {
-            answer = await callExternalLLM(apiKey, model, sysPrompt, query);
-            loadingBubble.parentElement.remove();
-          } catch (_) {
-            loadingBubble.parentElement.remove();
-            answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
-          }
-        }
-      }
-
-      appendMessage('assistant', answer, {
-        bilingualQuery: bilingualInfo.display,
-        sources: retrieved
-      });
-    }
-
-    window.addEventListener('DOMContentLoaded', () => {
-      initApp();
-      renderChecklistTab();
-      loadEmergencyCard();
-    });
-  </script>
-
-  <script>
-    function switchMainTab(tab) {
-      const chatSec = document.getElementById('chatTabSection');
-      const chkSec = document.getElementById('checklistTabSection');
-      const btnChat = document.getElementById('tabBtnChat');
-      const btnChk = document.getElementById('tabBtnChecklist');
-      const inputForm = document.getElementById('chatInputForm') || document.querySelector('form[onsubmit*="handleChatSubmit"]');
-      if (tab === 'checklist') {
-        if (chatSec) chatSec.classList.add('hidden');
-        if (chkSec) chkSec.classList.remove('hidden');
-        if (inputForm) inputForm.classList.add('hidden');
-        if (btnChat) btnChat.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
-        if (btnChk) btnChk.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400';
-        renderChecklistTab();
-      } else {
-        if (chkSec) chkSec.classList.add('hidden');
-        if (chatSec) chatSec.classList.remove('hidden');
-        if (inputForm) inputForm.classList.remove('hidden');
-        if (btnChk) btnChk.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700';
-        if (btnChat) btnChat.className = 'text-xs font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400';
-      }
-    }
-
-    function setSourceFilter(val) {
-      activePdfFilter = val;
-      const sel = document.getElementById('pdfFilterSelect');
-      if (sel) sel.value = val;
-      document.querySelectorAll('.src-filter-pill').forEach(btn => {
-        const active = btn.getAttribute('data-src-filter') === val;
-        btn.className = active
-          ? 'src-filter-pill text-[11px] font-bold px-2.5 py-1 rounded-full bg-sky-600 text-white border border-sky-400'
-          : 'src-filter-pill text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-300 border border-slate-700';
-      });
-    }
-
-    const QUICK_SCENARIOS = {
-      air_raid: {
-        title: '🚨 공습경보 발령 시 10초 행동 수칙',
-        md: '### 🎯 핵심 행동 (공습경보)\n1. **즉시 대피:** 가까운 민방위 대피소, 지하철역, 지하주차장 등 지하시설로 신속히 이동하세요.\n2. **승강기 금지:** 아파트·고층건물에서는 엘리베이터 대신 비상계단을 이용하세요.\n3. **운전 중:** 가까운 공터나 도로 오른쪽에 정차 후 대피하세요.\n4. **라디오 청취:** 정부 공식 재난방송을 들으며 유언비어에 동요하지 마세요.',
-        sources: [
-          { file_name: '2026_비상시국민행동요령_리플릿(최종).pdf', page: 2, lang: 'ko' },
-          { file_name: '2026_비상시국민행동요령_홍보책자(최종).pdf', page: 6, lang: 'ko' }
-        ]
-      },
-      cbrn: {
-        title: '☣️ 화생방(화학·생물학) 경보 10초 행동 수칙',
-        md: '### 🎯 핵심 행동 (화생방 경보)\n1. **오염 차단:** 실내로 대피해 창문·문을 닫고 에어컨·환풍기를 끄며 틈새를 테이프/젖은 수건으로 막으세요.\n2. **바람 방향 대피:** 오염 지역에서 내게 바람이 불면 **바람 방향과 직각(옆)** 으로, 반대로 불면 바람이 오는 방향으로 대피하세요.\n3. **호흡기 보호:** 방독면이나 물수건·마스크로 코와 입을 막으세요.\n4. **제독:** 오염된 겉옷은 벗어 밀봉하고 비누와 흐르는 물로 씻으세요.',
-        sources: [
-          { file_name: 'Chemical_Emergencies_KO_final.pdf', page: 1, lang: 'ko' },
-          { file_name: '2026_비상시국민행동요령_리플릿(최종).pdf', page: 2, lang: 'ko' }
-        ]
-      },
-      nuclear: {
-        title: '☢️ 핵폭발·방사능 낙진 72시간 10초 행동 수칙',
-        md: '### 🎯 핵심 행동 (핵폭발 시)\n1. **섬광 즉시 엎드리기:** 빛을 보면 즉시 엎드려 눈·귀를 막고 입을 약간 벌리며 배가 땅에 닿지 않게 하세요.\n2. **실내 대피(가장 안쪽/지하):** 10분 이내에 콘크리트 건물 지하 깊은 곳이나 창문 없는 중앙부로 이동하세요.\n3. **24~72시간 실내 대기:** 방사능 낙진이 가라앉을 때까지 최소 24시간(권장 72시간) 실내에 머무르며 정부 안내를 기다리세요.\n4. **오염 제거:** 외부 노출 시 겉옷을 벗어 밀봉하고, 린스 없이 샴푸·비누로 샤워하세요.',
-        sources: [
-          { file_name: 'fema-nuclear-detonation-72-hour-2023.pdf', page: 1, lang: 'en' },
-          { file_name: '2026_비상시국민행동요령_리플릿(최종).pdf', page: 2, lang: 'ko' }
-        ]
-      },
-      power: {
-        title: '🔌 정전·단수 시 10초 행동 수칙',
-        md: '### 🎯 핵심 행동 (정전·단수)\n1. **냉장고 문 닫기:** 정전 시 냉장고는 약 4시간, 가득 찬 냉동고는 약 48시간 냉기를 유지합니다.\n2. **가전제품 플러그 뽑기:** 복전 시 과전류(서지)로 인한 화재·고장을 막기 위해 주요 가전 플러그를 뽑고 전등 1개만 켜두세요.\n3. **일산화탄소 주의:** 휴대용 발전기·캠핑 난로는 절대 실내에서 사용하지 마세요.\n4. **단수 대비:** 욕조·양동이에 생활용수를 미리 받아두고, 식수는 따로 구분해 보관하세요.',
-        sources: [
-          { file_name: 'survivalism.kr/bunker/shelter-fema-ready-gov-power-outage', page: 1, lang: 'ko', source_url: 'https://survivalism.kr/bunker/shelter-fema-ready-gov-power-outage' },
-          { file_name: 'emergency-supply-list_korean.pdf', page: 1, lang: 'ko' }
-        ]
-      },
-      first_aid: {
-        title: '🩹 심한 출혈·응급처치 10초 행동 수칙',
-        md: '### 🎯 핵심 행동 (출혈·응급처치)\n1. **직접 압박:** 깨끗한 거즈·천으로 상처 부위를 강하고 일정하게 직접 눌러 지혈하세요.\n2. **지혈대(Tourniquet):** 팔·다리의 생명을 위협하는 대량 출혈이 직접 압박으로 멈추지 않으면 상처 위쪽 5~7cm에 지혈대를 단단히 감고 시간을 기록하세요.\n3. **기도 확보 & 쇼크 예방:** 의식·호흡을 확인하고, 환자를 눕혀 담요 등으로 체온을 유지하세요.\n4. **골절 고정:** 부목으로 다친 부위 위·아래 관절을 함께 고정하세요.',
-        sources: [
-          { file_name: 'us-army-fm-4-25-11-first-aid-2002.pdf', page: 1, lang: 'en' },
-          { file_name: 'ST31-91B.pdf', page: 1, lang: 'en' }
-        ]
-      },
-      water: {
-        title: '💧 비상시 식수 확보·정화 10초 행동 수칙',
-        md: '### 🎯 핵심 행동 (식수 정화)\n1. **1순위 끓이기:** 맑은 물(탁하면 천·커피필터로 먼저 거르기)을 **팔팔 1분 이상**(해발 2,000m 이상은 3분) 끓여 식히세요.\n2. **무향 가정용 락스(염소 소독):** 끓일 수 없을 때 1L당 락스 약 2방울(4L당 8방울)을 넣고 잘 섞어 30분 후 약한 락스 냄새가 나면 사용합니다.\n3. **1인 1일 최소량:** 음용·위생 포함 최소 1인당 하루 2~4L 기준으로 3일치 이상 확보하세요.',
-        sources: [
-          { file_name: 'make-water-safe-during-emergency-p.pdf', page: 1, lang: 'ko' },
-          { file_name: 'Preventing_Illness_During_an_Emergency_KO_final.pdf', page: 1, lang: 'ko' }
-        ]
-      }
-    };
-
-    function showQuickScenario(key) {
-      const sc = QUICK_SCENARIOS[key];
-      if (!sc) return;
-      switchMainTab('chat');
-      document.querySelector('.welcome')?.remove();
-      appendMessage('user', sc.title);
-      appendMessage('assistant', sc.md, { sources: sc.sources });
-    }
-
-    const CHECKLIST_DATA = [
-      {
-        cat: '1. 생존 가방 (즉시 대피용)',
-        items: ['신분증·현금·비상연락카드(방수팩)', '보조배터리·충전 케이블', '손전등·예비 건전지', '라디오(건전지/자가발전)', '호루라기·다용도 칼/가위', '우비·보온포·여벌 옷']
-      },
-      {
-        cat: '2. 식수 & 비상 식량',
-        items: ['생수 (1인 1일 2~4L × 3일분 이상)', '전투식량·통조림·에너지바 등 비조리 식품', '수동 캔따개·일회용 수저', '휴대용 버너·부탄가스', '정수 알약 또는 무향 락스(식수 소독용)']
-      },
-      {
-        cat: '3. 정전·조명·생활 도구',
-        items: ['헤드랜턴 / 작업용 장갑(면·고무)', '투명·알루미늄 테이프(틈새 밀봉용)', '대형 김장봉투·지퍼백(방수/오염물 밀봉)', '라이터·방수 성냥', '로프(파라코드) 및 매듭 가이드']
-      },
-      {
-        cat: '4. 위생 & 방역 용품',
-        items: ['물티슈·휴지·손소독제', '마스크(KF94/방진)·방독면', '비누·치약·생리용품', '간이 변기용 비닐·쓰레기봉투']
-      },
-      {
-        cat: '5. 응급처치 & 개인 상비약',
-        items: ['소독약·멸균 거즈·압박 붕대·반창고', '지혈대(토니켓)·삼각건·부목용품', '해열진통제·지사제·연고', '가족 개인 처방약(만성질환약 1~2주분)']
-      }
-    ];
-
-    function getChecklistState() {
-      try { return JSON.parse(localStorage.getItem('war_checklist_state') || '{}'); }
-      catch { return {}; }
-    }
-
-    function toggleChecklistItem(id, checked) {
-      const st = getChecklistState();
-      st[id] = !!checked;
-      localStorage.setItem('war_checklist_state', JSON.stringify(st));
-      renderChecklistTab();
-    }
-
-    function resetChecklist() {
-      if (!confirm('체크리스트 선택을 모두 초기화할까요?')) return;
-      localStorage.removeItem('war_checklist_state');
-      renderChecklistTab();
-    }
-
-    function renderChecklistTab() {
-      const grid = document.getElementById('checklistCategoriesGrid');
-      if (!grid) return;
-      const st = getChecklistState();
-      const uncheckedOnly = document.getElementById('chkUncheckedOnly')?.checked;
-      let total = 0, done = 0;
-
-      grid.innerHTML = CHECKLIST_DATA.map((group, gIdx) => {
-        const itemsHtml = group.items.map((label, iIdx) => {
-          const id = `c_${gIdx}_${iIdx}`;
-          const isChecked = !!st[id];
-          total++;
-          if (isChecked) done++;
-          if (uncheckedOnly && isChecked) return '';
-          return `
-            <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-800/70 cursor-pointer text-xs ${isChecked ? 'text-slate-400 line-through' : 'text-slate-100'}">
-              <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleChecklistItem('${id}', this.checked)" class="w-4 h-4 accent-emerald-500" />
-              <span>${label}</span>
-            </label>
-          `;
-        }).join('');
-        return `
-          <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-2">
-            <h4 class="text-sm font-bold text-sky-300 border-b border-slate-800 pb-2">${group.cat}</h4>
-            <div class="space-y-1">${itemsHtml || '<div class="text-xs text-emerald-400 py-2">이 항목은 모두 준비 완료되었습니다!</div>'}</div>
-          </div>
-        `;
-      }).join('');
-
-      const pct = total ? Math.round((done / total) * 100) : 0;
-      const txtEl = document.getElementById('checklistProgressText');
-      const pctEl = document.getElementById('checklistProgressPct');
-      const barEl = document.getElementById('checklistProgressBar');
-      if (txtEl) txtEl.textContent = `${done} / ${total}개 준비 완료`;
-      if (pctEl) pctEl.textContent = `${pct}%`;
-      if (barEl) barEl.style.width = `${pct}%`;
-    }
-
-    function saveEmergencyCard() {
-      const data = {
-        meet1: document.getElementById('cardMeet1')?.value || '',
-        meet2: document.getElementById('cardMeet2')?.value || '',
-        remote: document.getElementById('cardRemoteContact')?.value || '',
-        medical: document.getElementById('cardMedical')?.value || ''
-      };
-      localStorage.setItem('war_emergency_card', JSON.stringify(data));
-    }
-
-    function loadEmergencyCard() {
-      try {
-        const data = JSON.parse(localStorage.getItem('war_emergency_card') || '{}');
-        if (document.getElementById('cardMeet1')) document.getElementById('cardMeet1').value = data.meet1 || '';
-        if (document.getElementById('cardMeet2')) document.getElementById('cardMeet2').value = data.meet2 || '';
-        if (document.getElementById('cardRemoteContact')) document.getElementById('cardRemoteContact').value = data.remote || '';
-        if (document.getElementById('cardMedical')) document.getElementById('cardMedical').value = data.medical || '';
-      } catch {}
-    }
-  </script>
+ <div id="sidebarOverlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/60 z-30 hidden"></div>
+
+ <!-- 왼쪽 사이드바 -->
+ <aside id="sidebar" class="fixed lg:static inset-y-0 left-0 z-40 w-80 bg-slate-900 border-r border-slate-800 flex flex-col transform -translate-x-full lg:translate-x-0 transition-transform duration-200">
+ <div class="p-4 border-b border-slate-800 flex items-center justify-between">
+ <div class="flex items-center gap-2">
+ <span class="text-2xl"></span>
+ <h2 class="font-bold text-lg text-white">검색 설정</h2>
+ </div>
+ <button aria-label="설정 닫기" onclick="toggleSidebar()" class="text-slate-200 hover:text-white text-xl"></button>
+ </div>
+
+ <div class="p-4 flex-1 overflow-y-auto space-y-5 text-base">
+ <label for="pdfFilterSelect">검색할 매뉴얼</label>
+ <select id="pdfFilterSelect" onchange="setSourceFilter(this.value)"
+ class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1 text-sm text-sky-200 font-semibold">
+ <option value="ALL" selected>전체 자료 (매뉴얼 + 생존도서관)</option>
+ <option value="KO_ONLY">한국 공식 매뉴얼</option>
+ <option value="EN_ONLY">FEMA·미군 교범 (영문)</option>
+ <option value="WEB_ONLY">생존도서관 웹자료 (survivalism.kr)</option>
+ </select>
+
+ <div class="bg-slate-800/90 p-3.5 rounded-xl border border-slate-700 space-y-2.5">
+ 
+ 
+
+ <div id="modeInfoOffline" class="text-sm text-emerald-200 bg-emerald-950/50 p-2.5 rounded-lg border border-emerald-700/50 leading-relaxed">
+ <b>오프라인 한·영 교차 검색 활성:</b>한국어로 질문하면 자동으로 <b>한글+영문 키워드</b>로 변환하여 한글·영문 PDF 32종을 모두 검색한 뒤 <b>100% 한국어</b>로 번역·요약해 보여줍니다.
+ </div>
+
+ <div id="modeInfoOpensource" class="hidden space-y-2 bg-indigo-950/40 p-2.5 rounded-lg border border-indigo-700/50 text-sm">
+ <p class="text-sm text-white leading-relaxed">
+ <b>무료 오픈소스 LLM:</b>로컬 Ollama 서버를 사용해 한·영 문서를 한국어로 요약합니다.
+ </p>
+ <select id="ollamaModelSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+ <option value="qwen2.5:3b" selected>qwen2.5:3b</option>
+ <option value="exaone3.5:2.4b">exaone3.5:2.4b</option>
+ <option value="gemma2:2b">gemma2:2b</option>
+ <option value="llama3.2:3b">llama3.2:3b</option>
+ </select>
+ <input id="ollamaUrlInput" type="text" value="http://localhost:11434"
+ class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white" />
+ </div>
+
+ <div id="modeInfoCloudApi" class="hidden space-y-2 bg-sky-950/40 p-2.5 rounded-lg border border-sky-700/50 text-sm">
+ <label class="block text-sm text-sky-200 font-semibold">Gemini 또는 OpenAI API 키</label>
+ <input id="apiKeyInput" type="password" placeholder="Gemini 또는 OpenAI API 키 입력"
+ class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white"
+ oninput="saveApiKey(this.value)" />
+ <select id="modelSelect" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-sm text-white">
+ <option value="gemini-2.5-flash-lite" selected>gemini-2.5-flash-lite (최소 크레딧 · 권장)</option>
+ <option value="gemini-2.0-flash-lite">gemini-2.0-flash-lite (초경량)</option>
+ <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+ <option value="gpt-4o-mini">gpt-4o-mini</option>
+ </select>
+ <p id="apiKeyStatus" class="text-sm text-slate-200">
+ 키는 내 브라우저(localStorage)에만 안전하게 저장됩니다.
+ </p>
+ </div>
+ </div>
+
+ <!-- 검색 설정 -->
+ <div class="space-y-3">
+ <h3 class="font-semibold text-slate-100">검색 방식</h3>
+ <div>
+ <label class="block text-sm text-slate-200 mb-1">검색 방식</label>
+ <select id="searchTypeSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white">
+ <option value="mmr" selected>MMR (한·영 문서 다양성 + 관련성 균형)</option>
+ <option value="similarity">Similarity (단순 유사도 상위)</option>
+ </select>
+ </div>
+ <div>
+ <div class="flex justify-between text-sm text-slate-200 mb-1">
+ <span>검색 문서 조각 수 (top-k)</span>
+ <span id="topKLabel" class="text-sky-400 font-bold">4개</span>
+ </div>
+ <input id="topKRange" type="range" min="2" max="6" value="4"
+ oninput="document.getElementById('topKLabel').innerText = this.value + '개'"
+ class="w-full accent-sky-500" />
+ </div>
+ </div>
+
+ <!-- 데이터 폴더 및 추가 업로드 -->
+ <div class="space-y-2.5 pt-2 border-t border-slate-800">
+ <h3 class="font-semibold text-slate-100">등록된 매뉴얼</h3>
+ <div class="bg-slate-800/60 p-2.5 rounded-lg border border-slate-700/70 text-sm space-y-1">
+ <div class="text-slate-100">• 한국어 매뉴얼: 행정안전부 비상시 국민행동요령, 폭격·화학·질병·비상물품 등 11종</div>
+ <div class="text-slate-100">• 영문 매뉴얼(한국어 번역 색인): FEMA 핵폭발 72시간 가이드, 미 육군 생존교범(FM 21-76), 야전 응급처치(FM 4-25-11), 스카우트 매듭법 등 21종</div>
+ <div id="uploadedPdfItems" class="space-y-1 pt-1"></div>
+ <div id="kbCountBadge" class="pt-1 text-emerald-400 font-semibold">• 한·영 통합 색인 로드 중...</div>
+ </div>
+
+ <div class="bg-sky-950/40 p-3 rounded-xl border border-sky-700/50 space-y-2">
+ <span class="text-sm font-semibold text-sky-200">한글/영문 PDF 추가 업로드 (오프라인 자동 번역)</span>
+ <input id="pdfUploadInput" type="file" accept="application/pdf" multiple
+ onchange="handlePdfUpload(this.files)"
+ class="block w-full text-sm text-slate-100 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-sky-600 file:text-white hover:file:bg-sky-500 cursor-pointer" />
+ <div id="pdfUploadStatus" class="text-sm text-sky-200 hidden"></div>
+ </div>
+ </div>
+
+ <button onclick="clearChat()" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold border border-slate-700 transition">
+ 대화 기록 초기화
+ </button>
+ </div>
+ </aside>
+
+ <!-- 메인 채팅 영역 -->
+ <main class="flex-1 flex flex-col h-full bg-slate-950">
+ <header class="app-header">
+ <div class="flex items-center gap-2 flex-wrap">
+ <h1>재난 행동 매뉴얼</h1>
+ <div class="flex items-center gap-1.5 ml-2">
+ <button type="button" id="tabBtnChat" onclick="switchMainTab('chat')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400">AI 챗봇</button>
+ <button type="button" id="tabBtnChecklist" onclick="switchMainTab('checklist')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700">생존배낭·비상연락 점검표</button>
+ </div>
+ </div>
+ <div class="header-actions"><button id="installPwaBtn" onclick="openOfflineDownloadModal()">오프라인 저장</button><button id="settingsButton" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">설정</button></div>
+ </header>
+
+ <section id="chatTabSection" class="flex-1 flex flex-col min-h-0">
+ <section class="mode-picker">
+ <label for="engineModeSelect">답변 모드</label>
+ <select id="engineModeSelect" onchange="onEngineModeChange(this.value)"
+ class="w-full bg-slate-950 border border-sky-500/60 rounded-lg px-3 py-2 text-sm font-semibold text-white focus:outline-none">
+ <option value="offline_rag" selected>무료 · API 없이 사용</option>
+ <option value="gemini_api">Gemini API</option>
+ <option value="opensource_llm">로컬 Ollama</option>
+ <option value="cloud_api">기존 클라우드 설정</option>
+ </select>
+ <div class="flex items-center gap-1.5 flex-wrap mt-2">
+ <span class="text-sm text-slate-200 font-semibold mr-1">출처 필터:</span>
+ <button type="button" data-src-filter="ALL" onclick="setSourceFilter('ALL')" class="src-filter-pill text-sm font-bold px-2.5 py-1 rounded-full bg-sky-600 text-white border border-sky-400">전체</button>
+ <button type="button" data-src-filter="KO_ONLY" onclick="setSourceFilter('KO_ONLY')" class="src-filter-pill text-sm font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-100 border border-slate-700">한국 매뉴얼</button>
+ <button type="button" data-src-filter="EN_ONLY" onclick="setSourceFilter('EN_ONLY')" class="src-filter-pill text-sm font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-100 border border-slate-700">FEMA·미군 교범</button>
+ <button type="button" data-src-filter="WEB_ONLY" onclick="setSourceFilter('WEB_ONLY')" class="src-filter-pill text-sm font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-100 border border-slate-700">생존도서관 웹</button>
+ </div>
+ <div id="geminiAccess" hidden>
+ <label for="geminiKey">Gemini API 키</label>
+ <input id="geminiKey" type="password" autocomplete="off" placeholder="이 탭에서 사용할 키 입력">
+ <small>질문과 참고 문서 발췌를 Google에 보냅니다. 키는 이 탭을 닫으면 지워집니다.</small>
+ </div>
+ </section>
+
+ <!-- 상황별 10초 퀵 행동 카드 바 -->
+ <div id="quickActionBar" class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center gap-2 overflow-x-auto flex-shrink-0">
+ <span class="text-sm font-bold text-amber-200 whitespace-nowrap">10초 퀵 행동:</span>
+ <button type="button" onclick="showQuickScenario('air_raid')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-rose-950/70 hover:bg-rose-900 text-white border border-rose-700/60 whitespace-nowrap">공습경보</button>
+ <button type="button" onclick="showQuickScenario('cbrn')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-amber-950/70 hover:bg-amber-900 text-amber-200 border border-amber-700/60 whitespace-nowrap">화생방</button>
+ <button type="button" onclick="showQuickScenario('nuclear')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-yellow-950/70 hover:bg-yellow-900 text-yellow-100 border border-yellow-700/60 whitespace-nowrap">핵폭발 72시간</button>
+ <button type="button" onclick="showQuickScenario('power')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-indigo-950/70 hover:bg-indigo-900 text-white border border-indigo-700/60 whitespace-nowrap">정전·단수</button>
+ <button type="button" onclick="showQuickScenario('first_aid')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-emerald-950/70 hover:bg-emerald-900 text-emerald-200 border border-emerald-700/60 whitespace-nowrap">응급처치·지혈</button>
+ <button type="button" onclick="showQuickScenario('water')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-sky-950/70 hover:bg-sky-900 text-sky-200 border border-sky-700/60 whitespace-nowrap">식수 정화</button>
+ </div>
+
+ <div id="chatContainer" class="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5"></div>
+
+ <!-- 앱 내 PDF 페이지 바로보기 + 한국어 번역 분할 모달 (오프라인/웹앱 겸용) -->
+ <div id="pdfViewerModal" class="fixed inset-0 bg-black/85 z-50 hidden flex flex-col p-2 sm:p-5">
+ <div class="bg-slate-900 border border-slate-700 rounded-2xl flex-1 flex flex-col overflow-hidden shadow-2xl">
+ <div class="px-4 py-3 bg-slate-800 border-b border-slate-700 flex items-center justify-between gap-2 flex-wrap">
+ <div class="flex items-center gap-2 min-w-0">
+ <span class="text-lg"></span>
+ <h3 id="pdfModalTitle" class="font-bold text-base text-sky-200 truncate">원본 PDF 페이지 & 한국어 번역 뷰어</h3>
+ </div>
+ <div class="flex items-center gap-1.5 shrink-0 flex-wrap">
+ <button type="button" onclick="stepPdfModalPage(-1)"
+ class="text-sm px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold">
+ ◀ 이전 쪽
+ </button>
+ <span id="pdfModalPageBadge" class="text-sm px-2.5 py-1 rounded bg-slate-950 text-sky-200 font-bold border border-slate-700">
+ 1쪽
+ </span>
+ <button type="button" onclick="stepPdfModalPage(1)"
+ class="text-sm px-2.5 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 font-semibold">
+ 다음 쪽 ▶
+ </button>
+ <button type="button" onclick="translateCurrentModalPageOnDemand()"
+ class="text-sm px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold">
+ 원문과 단어 풀이
+ </button>
+ <a id="pdfModalNewTabLink" href="#" target="_blank"
+ class="text-sm px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold">
+ ↗ 새 창에서 PDF 열기
+ </a>
+ <button type="button" onclick="closePdfModal()"
+ class="text-sm px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold">
+ 닫기
+ </button>
+ </div>
+ </div>
+
+ <!-- 좌우 분할: 왼쪽 한국어 번역본 / 오른쪽 원본 PDF -->
+ <div class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+ <!-- 왼쪽: 오프라인/실시간 한국어 번역 패널 -->
+ <div class="w-full lg:w-5/12 bg-slate-950 border-b lg:border-b-0 lg:border-r border-slate-800 flex flex-col overflow-hidden max-h-[45vh] lg:max-h-none">
+ <div class="px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
+ <span class="text-sm font-bold text-emerald-400">페이지 해석</span>
+ <span id="pdfModalTransStatus" class="text-sm text-slate-200">자동 번역 완료</span>
+ </div>
+ <div id="pdfModalKoreanText" class="p-4 flex-1 overflow-y-auto text-base text-slate-100 leading-relaxed space-y-3 whitespace-pre-line">
+ </div>
+ </div>
+
+ <!-- 오른쪽: 원본 PDF 뷰어 -->
+ <div class="w-full lg:w-7/12 flex-1 flex flex-col bg-slate-900">
+ <iframe id="pdfModalIframe" src="" class="w-full flex-1 bg-slate-950 border-0"></iframe>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <!-- 바탕화면 오프라인 앱 + 32종 PDF 일괄 다운로드/설치 모달 -->
+ <div id="offlineDownloadModal" class="fixed inset-0 bg-black/75 z-50 hidden flex items-center justify-center p-4">
+ <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
+ <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+ <h3 class="font-bold text-base text-white flex items-center gap-2">
+ <span>바탕화면 오프라인 앱 + 전체 PDF(32종) 설치</span>
+ </h3>
+ <button onclick="closeOfflineDownloadModal()" class="text-slate-200 hover:text-white text-lg"></button>
+ </div>
+
+ <div class="space-y-3 text-sm text-slate-100 leading-relaxed">
+ <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+ <div class="font-bold text-emerald-400 text-base">방법 1. 바탕화면 설치용 전체 패키지(.zip) 다운로드 (추천)</div>
+ <p>
+ <b>앱 실행 파일(<code>전시생존_AI챗봇_앱실행.bat</code>, <code>바탕화면에_앱아이콘_만들기.bat</code>)과 32종 한글·영문 원본 PDF(<code>data/</code>폴더)가 모두 포함된 전체 패키지</b>를 컴퓨터에 한 번에 다운로드합니다. 압축 해제 후 인터넷이 완전히 끊겨도 PDF 페이지 열기까지 100% 작동합니다.
+ </p>
+ <a href="https://github.com/6250hijk-boop/war/archive/refs/heads/main.zip"
+ class="inline-block w-full text-center py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow transition">
+ 앱 + 32종 전체 원본 PDF 패키지 (.zip) 한 번에 다운로드
+ </a>
+ </div>
+
+ <div class="p-3.5 rounded-xl bg-slate-800/80 border border-slate-700 space-y-2">
+ <div class="font-bold text-sky-400 text-base">방법 2. 현재 브라우저 앱(PWA)에 32종 PDF 오프라인 캐시 저장 & 앱 설치</div>
+ <p>
+ 현재 웹앱의 오프라인 저장소(Cache Storage)에 32종 PDF 파일을 미리 전부 내려받아 두고 바탕화면 앱(PWA)으로 설치합니다.
+ </p>
+ <button onclick="precacheAllPdfsAndInstallApp()" id="precachePdfBtn"
+ class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow transition">
+ 32종 PDF 오프라인 캐시 저장 및 앱 설치 시작
+ </button>
+ <div id="precacheProgressText" class="text-sm text-amber-200 hidden"></div>
+ </div>
+ </div>
+ </div>
+ </div>
+
+ <div class="p-3 sm:p-4 bg-slate-900 border-t border-slate-800">
+ <form id="chatForm" onsubmit="handleChatSubmit(event)" class="max-w-4xl mx-auto flex gap-2 items-center">
+
+ <input id="userInput" type="text"
+ aria-label="질문" placeholder="상황이나 궁금한 점을 입력하세요"
+ class="flex-1 bg-slate-950 border border-slate-700 rounded-xl px-4 py-3 text-base text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+ <button type="submit" class="px-5 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-semibold text-base shrink-0">
+ 전송
+ </button>
+ </form>
+ </div>
+ </section>
+
+ <!-- 생존배낭·비상연락 점검표 탭 뷰 -->
+ <section id="checklistTabSection" class="hidden flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-slate-950">
+ <div class="max-w-4xl mx-auto space-y-5">
+ <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-3">
+ <div class="flex items-center justify-between flex-wrap gap-2">
+ <div>
+ <h2 class="text-lg font-bold text-sky-200">우리 집 생존배낭·비상 물품 점검표</h2>
+ <p class="text-sm text-slate-200">행안부 비상시 국민행동요령 &amp; 생존도서관 5대 영역 점검표 (자동 저장됨)</p>
+ </div>
+ <div class="flex items-center gap-2 flex-wrap">
+ <label class="flex items-center gap-1.5 text-sm text-slate-100 cursor-pointer bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700">
+ <input type="checkbox" id="chkUncheckedOnly" onchange="renderChecklistTab()" />
+ <span>미준비 품목만</span>
+ </label>
+ <button type="button" onclick="window.print()" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-600 text-white">인쇄하기</button>
+ <button type="button" onclick="resetChecklist()" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-900 text-slate-100 border border-slate-700">초기화</button>
+ </div>
+ </div>
+ <div class="space-y-1">
+ <div class="flex justify-between text-sm font-bold">
+ <span id="checklistProgressText" class="text-emerald-200">0 / 0개 준비 완료</span>
+ <span id="checklistProgressPct" class="text-sky-200">0%</span>
+ </div>
+ <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden border border-slate-700">
+ <div id="checklistProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%;"></div>
+ </div>
+ </div>
+ </div>
+
+ <div class="bg-slate-900 border border-slate-700 rounded-2xl p-5 space-y-3">
+ <h3 class="text-base font-bold text-amber-200">가족 비상 연락 &amp; 집결지 카드</h3>
+ <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+ <div>
+ <label class="block text-slate-200 mb-1">1차 집결지 (집 근처 공터/학교)</label>
+ <input id="cardMeet1" type="text" oninput="saveEmergencyCard()" placeholder="예: OO초등학교 운동장" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+ </div>
+ <div>
+ <label class="block text-slate-200 mb-1">2차 집결지 (지정 민방위 대피소)</label>
+ <input id="cardMeet2" type="text" oninput="saveEmergencyCard()" placeholder="예: OO역 지하대피소" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+ </div>
+ <div>
+ <label class="block text-slate-200 mb-1">타 지역 비상 연락처 (가족/친척)</label>
+ <input id="cardRemoteContact" type="text" oninput="saveEmergencyCard()" placeholder="예: 고모 (010-0000-0000)" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+ </div>
+ <div>
+ <label class="block text-slate-200 mb-1">가족 복용약 · 혈액형 · 특이사항</label>
+ <input id="cardMedical" type="text" oninput="saveEmergencyCard()" placeholder="예: 혈압약, A형, 알레르기 없음" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white" />
+ </div>
+ </div>
+ </div>
+
+ <div id="checklistCategoriesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+ </div>
+ </section>
+ </main>
+
+ <script>
+ const KB = (window.WAR_KB || []).slice();
+ let activePdfFilter = 'ALL';
+ let chatHistory = [];
+
+ if (window.pdfjsLib) {
+ window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+ }
+
+ // 오프라인 한↔영 대역 사전
+ const KO_TO_EN_DICT = {
+ '지진': ['earthquake'],
+ '여진': ['aftershock', 'earthquake'],
+ '핵': ['nuclear', 'detonation', 'blast', 'fallout'],
+ '핵폭발': ['nuclear detonation', 'blast', 'fallout', 'radiation', '72-hour', 'shelter'],
+ '방사능': ['radiation', 'radioactive', 'fallout', 'contamination'],
+ '낙진': ['fallout', 'radioactive fallout', 'radiation', 'decontamination'],
+ '72시간': ['72-hour', '72 hours', 'first 72 hours'],
+ '폭격': ['bombing', 'explosion', 'air raid', 'blast'],
+ '폭발': ['explosion', 'bombing', 'blast', 'detonation'],
+ '공습': ['air raid', 'attack', 'warning', 'siren', 'shelter'],
+ '경보': ['alert', 'warning', 'siren', 'WEA', 'EAS'],
+ '사이렌': ['siren', 'warning signal', 'alert'],
+ '대피': ['evacuate', 'shelter', 'get inside', 'stay inside'],
+ '대피소': ['shelter', 'fallout shelter', 'basement', 'underground'],
+ '화생방': ['CBRN', 'NBC', 'chemical', 'biological', 'radiological', 'gas mask'],
+ '화학': ['chemical', 'chemical emergency', 'nerve agent', 'toxic gas'],
+ '독가스': ['toxic gas', 'poison gas', 'chemical agent', 'upwind'],
+ '방독면': ['gas mask', 'protective mask', 'respirator'],
+ '제독': ['decontamination', 'remove outer clothing', 'soap and water'],
+ '생존배낭': ['emergency supply', 'go bag', 'emergency kit', '72-hour kit'],
+ '비상물품': ['emergency supply list', 'kit', 'supplies', 'food', 'water'],
+ '비상식량': ['emergency food', 'non-perishable food', 'ration', 'water'],
+ '물': ['water', 'drinking water', 'make water safe', 'purification', 'boil', 'bleach'],
+ '식수': ['drinking water', 'safe water', 'water purification', 'boil', 'bleach'],
+ '정수': ['water purification', 'make water safe', 'boiling', 'disinfection', 'filtration'],
+ '소독': ['disinfection', 'sanitize', 'bleach', 'chlorine', 'boil'],
+ '락스': ['bleach', 'household bleach', 'drops per gallon', 'unscented'],
+ '은신처': ['shelter', 'bivouac', 'lean-to', 'poncho shelter', 'debris hut'],
+ '셸터': ['shelter', 'poncho', 'lean-to', 'bivouac'],
+ '불': ['fire', 'fire craft', 'tinder', 'kindling', 'fuel'],
+ '부싯깃': ['tinder', 'kindling', 'fuel', 'spark'],
+ '식용식물': ['edible plants', 'universal edibility test'],
+ '방향': ['navigation', 'direction', 'compass', 'shadow-tip', 'north star'],
+ '신호': ['signaling', 'signal mirror', 'smoke', 'ground-to-air'],
+ '응급처치': ['first aid', 'lifesaving', 'airway', 'bleeding', 'shock'],
+ '출혈': ['bleeding', 'hemorrhage', 'direct pressure', 'pressure dressing', 'tourniquet'],
+ '지혈': ['stop bleeding', 'control bleeding', 'direct pressure', 'elevation', 'pressure point', 'tourniquet'],
+ '지혈대': ['tourniquet', 'arterial bleeding', 'amputation'],
+ '토니켓': ['tourniquet', 'bleeding'],
+ '기도': ['airway', 'open the airway', 'head-tilt', 'chin-lift', 'jaw-thrust'],
+ '쇼크': ['shock', 'elevate legs', 'keep warm'],
+ '골절': ['fracture', 'splint', 'broken bone', 'immobilize'],
+ '부목': ['splint', 'immobilize', 'fracture'],
+ '화상': ['burn', 'thermal burn', 'chemical burn', 'dressing'],
+ '저체온증': ['hypothermia', 'cold injury', 'frostbite'],
+ '위생': ['hygiene', 'sanitation', 'handwashing', 'preventing illness'],
+ '매듭': ['knot', 'knots', 'rope', 'hitch', 'bend', 'bowline', 'clove hitch'],
+ '로프': ['rope', 'knot', 'bowline', 'clove hitch', 'square knot', 'figure eight'],
+ '보우라인': ['bowline', 'rescue loop', 'fixed loop'],
+ '클로브히치': ['clove hitch', 'post', 'lashing'],
+ '사각매듭': ['square knot', 'reef knot'],
+ '팔자매듭': ['figure eight', 'figure-of-eight', 'stopper knot']
+ };
+
+ const EN_TO_KO_PHRASES = [
+ ['get inside, stay inside, stay tuned', '즉시 실내 대피(Get Inside) → 실내 대기(Stay Inside) → 재난방송 청취(Stay Tuned)'],
+ ['nuclear detonation', '핵폭발'],
+ ['radioactive fallout', '방사능 낙진'],
+ ['rolling boil for 1 minute', '1분 이상 팔팔 끓이기(가장 확실한 식수 살균법)'],
+ ['household bleach', '가정용 무향 락스(물 1갤런/3.8L당 8방울 넣고 30분 소독)'],
+ ['direct pressure', '직접 압박 지혈'],
+ ['pressure dressing', '압박 붕대 드레싱'],
+ ['tourniquet', '지혈대(토니켓 - 대량 동맥출혈·절단 시 상처 5~10cm 위 결속)'],
+ ['open the airway', '기도 확보(머리 기울임-턱 들어올리기)'],
+ ['universal edibility test', '식용 식물 판별 테스트(피부·입술·혀·소량 섭취 후 8시간 관찰)'],
+ ['shadow-tip method', '그림자 끝 법칙(막대기 그림자 이동으로 동서남북 방향 탐색)'],
+ ['bowline', '보우라인 매듭(절대 조여지지 않는 구조용 고정 고리 매듭)'],
+ ['clove hitch', '클로브 히치(기둥이나 말뚝에 로프를 고정하는 매듭)'],
+ ['square knot', '스퀘어 노트(사각매듭 - 같은 굵기 로프 연결 및 붕대 결속)'],
+ ['sheet bend', '시트 벤드(굵기가 다른 두 로프를 연결하는 매듭)'],
+ ['figure-of-eight', '8자 매듭(스토퍼 및 고리 매듭)'],
+ ['taut-line hitch', '타우트라인 히치(텐트·타프 줄 길이 조절 매듭)']
+ ];
+
+ function translateEnToKoOfflineJS(enText) {
+ let out = enText || '';
+ const matched = [];
+ const lower = out.toLowerCase();
+ for (const [enP, koM] of EN_TO_KO_PHRASES) {
+ if (lower.includes(enP)) {
+ matched.push(`• **${enP}** → ${koM}`);
+ }
+ }
+ out = out
+ .replace(/\b(\d+)\s*hours?\b/gi, '$1시간')
+ .replace(/\b(\d+)\s*minutes?\b/gi, '$1분')
+ .replace(/\b(\d+)\s*days?\b/gi, '$1일')
+ .replace(/\b(\d+)\s*gallons?\b/gi, '$1갤런(약 3.8L×$1)')
+ .replace(/\b(\d+)\s*drops?\b/gi, '$1방울');
+ if (matched.length >0) {
+ return ` **[오프라인 한·영 번역 해설]**\n${matched.join('\n')}\n\n **[본문]**\n${out}`;
+ }
+ return out;
+ }
+
+ function rewriteBilingualQueryJS(rawQuery) {
+ const base = (rawQuery || '').trim();
+ const cleaned = base.replace(/[?!.,~"'()\[\]{}]/g, ' ').trim();
+ const koWords = cleaned.split(/\s+/).filter(w =>w.length >= 2);
+ const koKws = [];
+ const enKws = [];
+
+ for (const w of koWords) {
+ const stripped = w.replace(/(은|는|이|가|을|를|에|에서|으로|로|과|와|도|만|의|이란|란|할\s*때|어떻게|무엇인가요|뭐야|알려줘|해줘)$/g, '').trim();
+ const cand = stripped.length >= 2 ? stripped : w;
+ if (!['어떻게', '무엇인가요', '알려줘', '해줘', '무엇'].includes(cand) && !koKws.includes(cand)) {
+ koKws.push(cand);
+ }
+ }
+
+ const fullLower = base.toLowerCase();
+ for (const [koTerm, enList] of Object.entries(KO_TO_EN_DICT)) {
+ if (fullLower.includes(koTerm)) {
+ for (const e of enList) {
+ if (!enKws.includes(e)) enKws.push(e);
+ }
+ }
+ }
+
+ const koStr = koKws.slice(0, 6).join(', ') || base;
+ const enStr = enKws.slice(0, 8).join(', ') || 'emergency survival manual';
+ return {
+ display: ` 한글 검색어: [${koStr}] ⇄ 영문 번역 검색어: [${enStr}]`,
+ searchQuery: `${base} ${koKws.join(' ')} ${enKws.join(' ')}`,
+ koKws,
+ enKws
+ };
+ }
+
+ const WAR_GUIDES_JS = [
+ {
+ match: q =>['핵', '핵폭발', '방사능', '낙진', '72시간', 'nuclear', 'fallout'].some(k =>q.includes(k)),
+ title: '핵폭발 및 방사능 낙진 발생 시 생존 행동요령 (초기 72시간 가이드)',
+ direct: '핵폭발 발생 시 최우선 생존 원칙은 **"즉시 실내 대피(Get Inside) → 최소 24~72시간 실내 대기(Stay Inside) → 재난방송 청취(Stay Tuned)"**입니다. 섬광을 보면 절대 쳐다보지 말고 즉시 엎드려 충격파가 지나간 뒤 **10~15분 이내에 지하철역·지하주차장 또는 콘크리트 건물 중앙**으로 대피해야 치명적인 방사능 낙진을 피할 수 있습니다.',
+ explanation: '미 연방재난관리청(FEMA) 『Nuclear Detonation 72-Hour Guide』와 행정안전부 『2026 비상시 국민행동요령』에 따르면, 방사능 낙진(Fallout)은 핵폭발 후 **약 10~15분 뒤부터 지상으로 떨어지기 시작**합니다. 낙진 방사선량은 7시간이 지나면 초기의 1/10로, 49시간(약 2일)이 지나면 1/100로 급격히 줄어들기 때문에 초기 24~72시간 동안 두꺼운 콘크리트 건물이나 지하에 머무는 것이 생사를 결정합니다.',
+ steps: [
+ '**[폭발 순간]:** 섬광을 절대 바라보지 말고 폭발 반대 방향으로 즉시 엎드려 **양손으로 눈과 귀를 막고 입을 약간 벌려** 실명과 고막 파열을 막습니다.',
+ '**[10~15분 이내 지하·실내 대피 (Get Inside)]:** 폭풍이 지나간 즉시 낙진이 내리기 전에 **지하시설이나 다층 콘크리트 건물 정중앙**으로 들어갑니다(차량은 방사능 차폐력이 없으므로 버리고 건물로 대피).',
+ '**[오염 제거 (Decontamination)]:** 실외에 있었다면 건물 진입 즉시 **겉옷을 벗어 비닐봉지에 밀봉(방사능 오염의 최대 90% 제거)**하고, 노출된 피부와 머리를 비누와 물로 씻습니다(린스·컨디셔너는 방사성 입자를 모발에 고착시키므로 절대 사용 금지).',
+ '**[24~72시간 실내 대기 (Stay Inside)]:** 모든 창문과 환기구·에어컨을 닫고 밀폐한 뒤 당국의 안전 안내가 있을 때까지 최소 24~72시간 동안 외출하지 않습니다.'
+ ],
+ warning: '낙진이 집중적으로 쏟아지는 초기 24시간 안에 가족을 찾으러 밖으로 나가는 것이 가장 위험합니다.',
+ sources: '2026_비상시국민행동요령_홍보책자(최종).pdf (16~21쪽) / fema-nuclear-detonation-72-hour-2023.pdf (1~18쪽) / GTA11-1-6.pdf'
+ },
+ {
+ match: q =>['물', '식수', '정수', '끓이', '락스', '소독', 'water', 'bleach'].some(k =>q.includes(k)),
+ title: '비상·전시 상황에서 오염된 물을 안전한 식수로 정수·소독하는 방법',
+ direct: '오염된 물을 가장 확실하게 식수로 만드는 방법은 **① 깨끗한 천·필터로 부유물을 거른 뒤 "1분 이상 팔팔 끓이기(Boiling)"**이며, 불을 피울 수 없을 때는 **② 무향 가정용 락스를 물 1갤런(3.8L)당 8방울(1L당 약 2방울) 넣고 30분간 소독**하는 방법을 사용합니다.',
+ explanation: 'FEMA 『Make Water Safe During an Emergency』 및 미 육군 생존교범(FM 21-76)에 따르면, 끓이기는 세균·바이러스·기생충을 100% 살균하는 가장 안전한 방법이며, 무향 염소 표백제(가정용 락스)는 연료가 없을 때 식수를 소독하는 표준 방법입니다.',
+ steps: [
+ '**1단계 [사전 여과]:** 물이 탁하면 끓이거나 소독하기 전에 깨끗한 천, 커피 필터, 또는 모래·숯·자갈 간이 여과기로 이물질을 먼저 걸러냅니다.',
+ '**2단계 방법 A [끓이기 (Boiling)]:** 물을 **1분 이상 팔팔 끓인 후(고지대에서는 3분간)** 식혀서 마십니다.',
+ '**2단계 방법 B [무향 락스 소독 (Bleach)]:** 향이나 세제가 없는 **가정용 무향 액체 락스(차아염소산나트륨 5~9%)**를 **맑은 물 3.8L(1갤런)당 8방울(1L당 2방울, 탁한 물은 2배)** 넣고 잘 저은 뒤 **30분간 대기**합니다(살짝 염소 냄새가 나야 정상 살균).',
+ '**2단계 방법 C [야전 수분 확보]:** 빗물, 이슬, 식물 증산작용(나뭇가지 비닐봉지 결속), 태양열 증류기(Solar Still)를 활용합니다.'
+ ],
+ warning: '방사능 물질이나 화학 독극물·연료에 오염된 물은 끓이거나 락스를 넣어도 독성이 사라지지 않으므로 절대 마시면 안 됩니다.',
+ sources: 'make-water-safe-during-emergency-p.pdf (1쪽) / Preventing_Illness_During_an_Emergency_KO_final.pdf / FM_3-05.70_(FM_21-76)_Survival_-_May_2002.pdf'
+ },
+ {
+ match: q =>['출혈', '지혈', '지혈대', '토니켓', '응급처치', '기도', '쇼크', '골절', '부목', 'bleeding', 'tourniquet'].some(k =>q.includes(k)),
+ title: '전시·재난 야전 응급처치 (지혈·지혈대·기도확보·쇼크·골절)',
+ direct: '야전 응급처치의 4대 생명 구조 순서는 **① 기도 확보(Airway) → ② 출혈 지혈(Bleeding) → ③ 쇼크 처치(Shock) → ④ 골절 부목 고정(Splint)**입니다. 출혈 시 **직접 압박 → 심장보다 높이기(거상) → 지압점 압박** 순으로 지혈하고, 직접 압박으로 멈추지 않는 절단·대량 동맥 출혈에만 **지혈대(Tourniquet)**를 상처 5~10cm 위쪽에 결속합니다.',
+ explanation: '미 육군 응급처치 야전교범(FM 4-25-11 First Aid)과 특수부대 의무 핸드북(ST 31-91B)에서는 대량 출혈과 기도 폐쇄를 전장·재난 사망의 가장 큰 예방 가능 원인으로 꼽고 단계별 지혈 절차를 규정하고 있습니다.',
+ steps: [
+ '**1. 기도 확보 (Airway):** 의식이 없으면 **머리 기울임-턱 들어올리기(Head-tilt / Chin-lift)**(경추 손상 의심 시 **턱 밀어올리기 Jaw-thrust**)로 기도를 확보합니다.',
+ '**2. 단계별 지혈 (Control Bleeding):** 상처 위에 거즈를 대고 **5~10분간 강하게 직접 압박(Direct Pressure)**하고 출혈 부위를 심장보다 높입니다(피가 배어 나와도 기존 거즈를 떼지 말고 위에 덧대어 압박).',
+ '**3. 지혈대 (Tourniquet) 결속:** 팔다리 절단이나 치명적 동맥 출혈 시 **상처 위 5~10cm(관절 부위 제외)**에 폭 5cm 이상 띠를 묶고 막대기로 비틀어 지혈한 뒤, **환자 이마에 "T"자와 묶은 시각을 반드시 기록**합니다.',
+ '**4. 쇼크 예방 및 부목 고정:** 환자를 눕히고 다리를 15~30cm 높여 보온하며, 골절 시 뼈를 억지로 맞추지 말고 **골절 위·아래 관절을 포함해 부목(Splint)**으로 고정합니다.'
+ ],
+ warning: '한 번 묶은 지혈대(토니켓)는 임의로 느슨하게 풀면 독소 유입과 재출혈로 치명적인 쇼크가 오므로 의료진에게 인계할 때까지 절대 풀지 않습니다.',
+ sources: 'us-army-fm-4-25-11-first-aid-2002.pdf (Chapter 2~4) / ST31-91B.pdf / 한국어_종합_재난전쟁_생존매뉴얼.pdf'
+ },
+ {
+ match: q =>['매듭', '로프', '보우라인', '클로브', '스퀘어', '사각매듭', '팔자매듭', 'knot', 'bowline'].some(k =>q.includes(k)),
+ title: '생존 및 인명 구조용 필수 로프 매듭법 (Basic Scout & Survival Knots)',
+ direct: '전시·재난 생존에서 꼭 알아야 할 6대 매듭은 **① 보우라인(절대 조여지지 않는 인명구조용 고정 고리), ② 클로브 히치(기둥·말뚝 고정), ③ 스퀘어 노트/사각매듭(같은 굵기 로프 연결·붕대 결속), ④ 시트 벤드(다른 굵기 로프 연결), ⑤ 8자 매듭(스토퍼·고리), ⑥ 타우트라인 히치(텐트·셸터 줄 길이 조절)**입니다.',
+ explanation: '『Basic Scout Knots』, 『Step By Step Basic Knots』 및 미 육군 생존교범(FM 21-76)의 매듭법은 셸터 구축, 고립자 구조, 부목·붕대 결속에 직접 활용됩니다.',
+ steps: [
+ '**1. 보우라인 (Bowline - 인명 구조용 고정 고리):** 원줄에 작은 고리를 만든 뒤 끝줄이 **고리 아래로 나와 → 원줄 뒤를 돌아 → 다시 고리 안으로** 들어갑니다. 하중이 걸려도 고리가 조여들지 않아 구조용으로 가장 안전합니다.',
+ '**2. 클로브 히치 (Clove Hitch - 기둥 고정):** 기둥에 로프를 X자로 교차해 두 번 감고 두 번째 줄 아래로 끝줄을 빼내어 고정합니다.',
+ '**3. 스퀘어 노트 (Square Knot / 사각매듭):** **"오른줄을 왼줄 위로, 다시 왼줄을 오른줄 위로"** 묶어 같은 굵기의 두 줄이나 압박붕대·삼각건을 묶습니다.',
+ '**4. 시트 벤드 (Sheet Bend):** 굵기가 서로 다른 두 로프를 연결할 때 굵은 줄을 U자로 접고 가는 줄로 감아 끼웁니다.',
+ '**5. 8자 매듭 (Figure-Eight) & 타우트라인 히치 (Taut-Line Hitch):** 8자 매듭은 줄 끝 이탈 방지 및 등반 고리에, 타우트라인 히치는 은신처(타프·텐트) 줄의 장력 조절에 사용합니다.'
+ ],
+ warning: '사각매듭(Square Knot)은 큰 충격이나 하중이 걸리면 풀릴 수 있으므로 인명 구조나 하강용 생명줄에는 절대 사용하지 말고 반드시 보우라인이나 8자 고리 매듭을 써야 합니다.',
+ sources: 'BasicScoutKnots-All.pdf (1~20쪽) / Step_By_Step_Basic_Knots.pdf / scout-adventures-simple-knots-guide.pdf'
+ },
+ {
+ match: q =>['화생방', '화학', '생물학', '방독면', '독가스', '제독', 'chemical', 'cbrn'].some(k =>q.includes(k)),
+ title: '화생방(화학·생물학·독가스) 공격 시 대피 및 행동요령',
+ direct: '화생방(화학·독가스) 공격 시에는 **즉시 방독면(또는 젖은 수건)으로 호흡기를 막고**, 대부분의 독가스는 공기보다 무거워 바닥과 지하로 가라앉으므로 **지하가 아닌 "건물 상층부(위층)나 고지대" 및 바람이 불어오는 방향(풍상측)**으로 대피해 실내를 완전 밀폐해야 합니다.',
+ explanation: '『Chemical_Emergencies_KO_final.pdf』와 『2026 비상시 국민행동요령』, 미 육군 화생방 교범(FM 203-5)에서 강조하는 핵심은 **폭격/핵공격은 "지하 대피", 화학/독가스 공격은 "지상 고층·고지대 대피 및 실내 밀폐"**라는 점입니다.',
+ steps: [
+ '**1. 호흡기 즉각 보호:** 방독면을 즉시 착용하거나, 없을 경우 젖은 수건·손수건으로 코와 입을 막고 비닐·우의로 피부 노출을 차단합니다.',
+ '**2. 대피 방향 (고지대·상층부 & 풍상측):** 실외에서는 바람이 불어오는 방향(또는 바람의 직각 방향)과 높은 지대로 이동하고, 건물 안에서는 **위층(상층부) 창문이 적은 방**으로 대피합니다.',
+ '**3. 실내 밀폐 (Shelter-in-Place):** 에어컨·환풍기를 즉시 끄고 창문, 문틈, 환기구를 젖은 수건과 접착테이프·비닐로 완전히 밀폐합니다.',
+ '**4. 오염 제거 (제독):** 노출 시 오염된 옷은 머리 위로 벗지 말고 가위로 잘라 비닐봉지에 밀봉한 뒤, 다량의 흐르는 물과 비누로 피부와 눈을 15분 이상 씻어냅니다.'
+ ],
+ warning: '화학 가스 경보 시 지하철역이나 지하실로 내려가면 무거운 독가스가 고여 훨씬 위험하므로 반드시 지상 상층부로 대피해야 합니다.',
+ sources: 'Chemical_Emergencies_KO_final.pdf (1~3쪽) / 2026_비상시국민행동요령_홍보책자(최종).pdf (14~19쪽) / FM203-5.pdf / GTA11-1-7.pdf'
+ },
+ {
+ match: q =>['생존배낭', '비상물품', '준비물', '비상식량', '키트', '가방', '경보', '공습경보', '경계경보', '사이렌', '폭격'].some(k =>q.includes(k)),
+ title: '비상 생존배낭 필수 물품 및 민방위 경보(경계·공습) 행동요령',
+ direct: '**경계경보**(1분 평탄음)는 대피 준비, **공습경보**(3분 파상음)는 즉시 **지하대피소로 대피**하는 신호입니다. 대피 시에는 최소 72시간(3일)을 버틸 수 있는 **식수(1인 하루 4L), 무조리 비상식량, 구급함·상비약, 손전등·건전지 라디오, 방독면·보온포**가 든 생존배낭을 휴대해야 합니다.',
+ explanation: '행정안전부 『2026 비상시 국민행동요령』 및 FEMA 『emergency-supply-list_korean.pdf』, 『Bombing_Explosions_KO_final.pdf』를 통합한 핵심 기준입니다.',
+ steps: [
+ '**1. 민방위 경보 구분:** **경계경보**(1분간 평탄한 사이렌) → 가스·전기 차단 및 생존배낭 준비 / **공습경보**(3분간 오르내리는 파상음) → 계단을 이용해 지하 민방위 대피소로 즉시 대피 / **화생방경보**(음성방송) → 방독면 착용 및 건물 상층부 밀폐 대피',
+ '**2. 72시간 생존배낭 필수 품목:** ① 식수(1인당 1일 2~4L, 최소 3일분) 및 통조림·에너지바·건빵 등 무조리 식량, ② 건전지식 라디오·손전등·보조배터리·호루라기, ③ 구급상자·개인 처방약·무향 락스(식수 소독용), ④ 방독면·마스크·은박 보온포·우의·접착테이프·멀티툴·소액 현금',
+ '**3. 폭격·폭발 순간 행동:** 유리창에서 멀리 떨어져 책상 밑이나 내력벽 모서리에 엎드려 머리와 가슴을 보호하고, 엘리베이터는 절대 이용하지 않습니다.'
+ ],
+ warning: '비상식량, 생수, 건전지, 상비약은 매년 1~2회 유통기한을 확인하여 주기적으로 교체해야 합니다.',
+ sources: '2026_비상시국민행동요령_홍보책자(최종).pdf (6~15쪽) / emergency-supply-list_korean.pdf / Bombing_Explosions_KO_final.pdf'
+ },
+ {
+ match: q =>['은신처', '셸터', '불피우', '부싯깃', '식용식물', '독초', '방향', '길찾기', '나침반', '야전'].some(k =>q.includes(k)),
+ title: '야전 생존 기술 (은신처 구축 · 불 피우기 · 방향 찾기 · 식용식물 판별)',
+ direct: '고립된 야전 생존(미 육군 생존교범 FM 21-76 / ATP 3-50-21)의 핵심은 **① 지면 냉기를 차단한 은신처(Shelter)와 3단계 불 피우기(부싯깃 Tinder → 잔가지 Kindling → 주땔감 Fuel), ② 그림자 끝 법칙(Shadow-Tip Method)을 통한 동서남북 방향 찾기, ③ 식용 식물 판별 테스트(Universal Edibility Test)**입니다.',
+ explanation: '미 육군 생존교범(FM 21-76 / FM 3-05.70 / ATP 3-50-21)의 핵심 야전 생존 지침을 한국어로 번역·요약한 내용입니다.',
+ steps: [
+ '**1. 은신처(Shelter) 구축:** 낙석·침수 위험이 없고 바람을 막아주는 곳에 우의(판초) 경사형 셸터(Lean-to)나 낙엽 은신처(Debris Hut)를 짓고, **바닥에 마른 낙엽·나뭇가지를 두껍게 깔아 지면으로 빼앗기는 체온을 차단**합니다.',
+ '**2. 불 피우기 3요소 (Fire Craft):** **부싯깃(Tinder: 마른 풀·자작나무 껍질·솜) → 소형 땔감(Kindling: 연필 굵기 마른 잔가지) → 주 땔감(Fuel: 굵은 마른 나무)**을 미리 모아 원뿔형(Tepee)으로 쌓고 점화합니다.',
+ '**3. 나침반 없이 방향 찾기 (Shadow-Tip Method):** 1m 막대기를 땅에 수직으로 꽂고 첫 그림자 끝(서쪽 West)과 15~20분 뒤 두 번째 그림자 끝(동쪽 East)을 이으면 동-서 축을 정확히 찾을 수 있습니다.',
+ '**4. 식용 식물 판별 (Universal Edibility Test):** 모르는 식물은 피부 문지르기 → 입술 → 혀(15분) → 씹기(15분) → 소량 삼킨 후 **8시간 경과 관찰** 순으로 테스트하며, **야생 버섯과 우유빛 수액 식물은 절대 섭취하지 않습니다.**'
+ ],
+ warning: '야생 버섯은 식용 테스트로도 독성을 판별할 수 없으므로 야전에서 절대 먹어서는 안 됩니다.',
+ sources: 'FM_3-05.70_(FM_21-76)_Survival_-_May_2002.pdf (Chapter 5, 7, 9, 18) / Survival (ATP 3-50-21).pdf'
+ }
+ ];
+
+ function initApp() {
+ const savedKey = localStorage.getItem('WAR_GEMINI_API_KEY') || localStorage.getItem('SAFETY_GEMINI_API_KEY') || '';
+ if (savedKey) {
+ document.getElementById('apiKeyInput').value = savedKey;
+
+ updateKeyStatus(true);
+ }
+ const picker = document.getElementById('engineModeSelect');
+ const savedMode = localStorage.getItem('WAR_ANSWER_MODE');
+ picker.value = Array.from(picker.options).some(option =>option.value === savedMode) ? savedMode : 'offline_rag';
+ onEngineModeChange(picker.value);
+ updateKbBadge();
+ resetWelcomeMessage();
+ }
+
+ function updateKbBadge() {
+ const koCnt = KB.filter(c =>c.lang === 'ko').length;
+ const enCnt = KB.filter(c =>c.lang === 'en').length;
+ document.getElementById('kbCountBadge').innerText = `• 총 ${KB.length}개 한·영 청크 ( 한글 ${koCnt} + 영문번역 ${enCnt})`;
+ }
+
+ function updateKeyStatus(hasKey) {
+ const el = document.getElementById('apiKeyStatus');
+ if (!el) return;
+ if (hasKey) {
+ el.innerHTML = '<span class="text-emerald-400 font-semibold">API 키가 브라우저에 안전하게 연결되었습니다.</span>';
+ } else {
+ el.innerHTML = '키는 내 브라우저(localStorage)에만 안전하게 저장됩니다.';
+ }
+ }
+
+ function saveApiKey(val) {
+ const t = (val || '').trim();
+ if (t) {
+ localStorage.setItem('WAR_GEMINI_API_KEY', t);
+ localStorage.setItem('SAFETY_GEMINI_API_KEY', t);
+ updateKeyStatus(true);
+ } else {
+ localStorage.removeItem('WAR_GEMINI_API_KEY');
+ updateKeyStatus(false);
+ }
+ }
+
+ function onEngineModeChange(mode) {
+ localStorage.setItem('WAR_ANSWER_MODE', mode);
+ document.getElementById('geminiAccess').hidden = mode !== 'gemini_api';
+ document.getElementById('modeInfoOffline').classList.toggle('hidden', mode !== 'offline_rag');
+ document.getElementById('modeInfoOpensource').classList.toggle('hidden', mode !== 'opensource_llm');
+ document.getElementById('modeInfoCloudApi').classList.toggle('hidden', mode !== 'cloud_api');
+
+ }
+
+ function toggleSidebar() {
+ const sidebar = document.getElementById('sidebar');
+ const open = sidebar.classList.toggle('is-open');
+ document.getElementById('settingsButton').setAttribute('aria-expanded', String(open));
+ (open ? sidebar.querySelector('button') : document.getElementById('settingsButton')).focus();
+ document.getElementById('sidebarOverlay').classList.toggle('hidden');
+ }
+
+ function resetWelcomeMessage() {
+ chatHistory = [];
+ const container = document.getElementById('chatContainer');
+ container.innerHTML = `<section class="welcome"><h2>어떤 상황인가요?</h2><div class="examples"><button type="button">지금 지진이 났어. 어떻게 해?</button><button type="button">비상가방에 무엇을 준비할까?</button></div></section>`;
+ container.querySelectorAll('.examples button').forEach(button =>{
+ button.onclick = () =>askSample(button.textContent);
+ });
+ }
+
+ function clearChat() { earthquakeContext = null; resetWelcomeMessage(); }
+
+ function askSample(q) {
+ document.getElementById('userInput').value = q;
+ handleChatSubmit(new Event('submit'));
+ }
+
+ function retrieveBilingualChunksJS(bilingualInfo, topK = 4, mode = 'mmr') {
+ let pool = KB;
+ if (activePdfFilter === 'KO_ONLY') pool = KB.filter(c =>c.lang === 'ko' && !String(c.file_name || '').startsWith('survivalism.kr'));
+ else if (activePdfFilter === 'EN_ONLY') pool = KB.filter(c =>c.lang === 'en');
+ else if (activePdfFilter === 'WEB_ONLY') pool = KB.filter(c =>String(c.file_name || '').startsWith('survivalism.kr') || !!c.source_url);
+ else if (activePdfFilter !== 'ALL') pool = KB.filter(c =>c.file_name === activePdfFilter);
+ if (pool.length === 0) return [];
+
+ const allTerms = bilingualInfo.searchQuery
+ .toLowerCase()
+ .replace(/[^\w가-힣]+/g, ' ')
+ .split(/\s+/)
+ .filter(t =>t.length >= 2);
+
+ const scored = pool.map(chunk =>{
+ const textLower = chunk.content.toLowerCase();
+ let score = 0;
+ for (const tok of allTerms) {
+ if (textLower.includes(tok)) {
+ score += (tok.length >= 3 ? 4.5 : 1.8);
+ }
+ }
+ for (const enP of bilingualInfo.enKws) {
+ if (enP.length >= 4 && textLower.includes(enP.toLowerCase())) score += 6.0;
+ }
+ for (const koP of bilingualInfo.koKws) {
+ if (koP.length >= 2 && textLower.includes(koP.toLowerCase())) score += 6.0;
+ }
+ return { chunk, score };
+ }).filter(result =>result.score >0).sort((a, b) =>b.score - a.score);
+
+ if (mode !== 'mmr') return scored.slice(0, topK).map(s =>s.chunk);
+
+ const candidates = scored.slice(0, Math.max(20, topK * 5));
+ const selected = [];
+ while (selected.length < topK && candidates.length >0) {
+ let bestIdx = 0;
+ let bestMmr = -Infinity;
+ for (let i = 0; i < candidates.length; i++) {
+ const cand = candidates[i];
+ let penalty = 0;
+ for (const sel of selected) {
+ if (sel.file_name === cand.chunk.file_name && sel.page === cand.chunk.page) penalty = Math.max(penalty, 8.0);
+ else if (sel.file_name === cand.chunk.file_name && Math.abs(sel.page - cand.chunk.page) <= 2) penalty = Math.max(penalty, 3.5);
+ }
+ const mmr = cand.score - penalty;
+ if (mmr >bestMmr) { bestMmr = mmr; bestIdx = i; }
+ }
+ selected.push(candidates.splice(bestIdx, 1)[0].chunk);
+ }
+ return selected;
+ }
+
+ function synthesizeKoreanAnswerJS(userQuery, retrievedDocs, bilingualInfo) {
+ const searchContext = `${userQuery} ${bilingualInfo.koKws.join(' ')} ${bilingualInfo.enKws.join(' ')}`.toLowerCase();
+ for (const g of WAR_GUIDES_JS) {
+ if (g.match(searchContext)) {
+ const matchedFiles = [...new Set(retrievedDocs.slice(0, 4).map(d =>`${d.file_name} (${d.page}쪽)`))].join(' / ');
+ return (
+ `### 핵심 답변 (${g.title})\n${g.direct}\n\n` +
+ `### 원리 및 상세 해설 (한·영 매뉴얼 통합)\n${g.explanation}\n\n` +
+ `### 단계별 생존·행동 수칙\n` +
+ g.steps.map(s =>`- ${s}`).join('\n') +
+ `\n\n### 핵심 주의사항\n- ${g.warning}\n\n` +
+ `>**참고 매뉴얼 출처:** [${g.sources}] 및 검색 문서 [${matchedFiles}]`
+ );
+ }
+ }
+
+ const points = [];
+ const srcList = [];
+ for (const doc of retrievedDocs.slice(0, 4)) {
+ const langTag = doc.lang === 'en' ? ' 영문→ 한국어 완역' : ' 한국어 매뉴얼';
+ srcList.push(`${doc.file_name} (${doc.page}쪽 · ${langTag})`);
+ const koPart = getChunkKoreanText(doc);
+ const lines = koPart.split(/\n|(?<=\.)\s+/).map(l =>l.trim()).filter(l =>l.length >8 && !l.startsWith('[') && !l.startsWith('') && !l.startsWith(''));
+ for (const l of lines.slice(0, 2)) {
+ points.push(`- **[${doc.file_name} ${doc.page}쪽]** ${l.slice(0, 260)}`);
+ }
+ }
+ const briefLine = points.length >0
+ ? points[0].replace(/^- \*\*\[.*?\]\*\*\s*/, '')
+ : `질문하신 '${userQuery}'에 대한 한글·영문 매뉴얼 검색 결과입니다.`;
+ return (
+ `### 핵심 답변\n**${briefLine}**\n\n` +
+ `### 매뉴얼 검색 및 한국어 번역 상세 내용\n` +
+ (points.length >0 ? points.join('\n') : '- 아래 참고한 매뉴얼 출처 및 한국어 번역 원문을 확인해 주세요.') +
+ `\n\n>**출처:** [${[...new Set(srcList)].join(' / ')}]`
+ );
+ }
+
+ // 답변 텍스트를 [간단 핵심 답변]과 [자세히 보기 상세 내용]으로 자동 분리
+ function splitBriefAndDetail(markdownText) {
+ const text = (markdownText || '').trim();
+ // 두 번째 '### ' 헤더(, , , 등)가 나오는 지점을 기준으로 분리
+ const detailHeaderRegex = /\n+(?=###\s*(?:||||2\.|원리|상세|단계별|매뉴얼|관련))/;
+ const match = text.match(detailHeaderRegex);
+ if (match && match.index >0) {
+ return {
+ brief: text.slice(0, match.index).trim(),
+ detail: text.slice(match.index).trim()
+ };
+ }
+ // 문단이 여러 개인 경우 첫 문단만 간단 답변으로, 나머지는 자세히 보기로 분리
+ const paragraphs = text.split(/\n\n+/);
+ if (paragraphs.length >= 3) {
+ const firstCount = paragraphs[0].startsWith('###') ? 2 : 1;
+ return {
+ brief: paragraphs.slice(0, firstCount).join('\n\n').trim(),
+ detail: paragraphs.slice(firstCount).join('\n\n').trim()
+ };
+ }
+ return { brief: text, detail: '' };
+ }
+
+ async function handlePdfUpload(fileList) {
+ if (!fileList || fileList.length === 0) return;
+ const statusEl = document.getElementById('pdfUploadStatus');
+ const sel = document.getElementById('pdfFilterSelect');
+ statusEl.classList.remove('hidden');
+
+ for (const file of fileList) {
+ try {
+ statusEl.innerText = `⏳ [${file.name}] 추출 및 오프라인 한국어 번역 색인 중...`;
+ uploadedPdfBlobUrls[file.name] = URL.createObjectURL(file);
+ const arrayBuffer = await file.arrayBuffer();
+ const pdf = await window.pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+ let added = 0;
+ for (let p = 1; p <= pdf.numPages; p++) {
+ const page = await pdf.getPage(p);
+ const tc = await page.getTextContent();
+ const raw = tc.items.map(i =>i.str).join(' ').replace(/\s+/g, ' ').trim();
+ if (raw.length < 20) continue;
+ const ascii = (raw.match(/[A-Za-z]/g) || []).length;
+ const ko = (raw.match(/[가-힣]/g) || []).length;
+ const isEn = ascii >20 && ascii >ko * 1.5;
+ const content = isEn
+ ? `[${file.name} - ${p}쪽 (영문 매뉴얼 → 한국어 번역)]\n${translateEnToKoOfflineJS(raw)}\n\n[영문 원문 (Original English)]\n${raw}`
+ : `[${file.name} - ${p}쪽 (한국어 매뉴얼)]\n${raw}`;
+ KB.push({ id: KB.length, file_name: file.name, page: p, lang: isEn ? 'en' : 'ko', content });
+ added++;
+ }
+ const opt = document.createElement('option');
+ opt.value = file.name;
+ opt.textContent = ` [추가됨] ${file.name} (${added}청크)`;
+ sel.appendChild(opt);
+ updateKbBadge();
+ statusEl.innerText = ` [${file.name}] (${added}청크) 한·영 색인 완료!`;
+ appendMessage('assistant', ` **\`${file.name}\`** 문서(총 ${added}개 청크)가 오프라인 한국어 번역과 함께 검색 지식베이스에 추가되었습니다!`);
+ } catch (err) {
+ statusEl.innerText = ` 오류: ${err.message}`;
+ }
+ }
+ }
+
+ // 인터넷 단절 시에도 marked.js 없이 동작하는 내장 오프라인 마크다운 렌더러
+ function renderMarkdownSafe(mdText) {
+ // 따옴표와 한글이 붙어 CommonMark 굵게(**) 닫힘이 실패하는 경우 교정
+ const normalized = (mdText || '')
+ .replace(/\*\*"([^"]+)"\*\*/g, '"**$1**"')
+ .replace(/\*\*'([^']+)'\*\*/g, "'**$1**'");
+
+ if (window.marked && typeof window.marked.parse === 'function') {
+ // 숫자 범위 물결표(예: 24~72 ... 10~15)가 GFM 취소선(<del>)으로 오인식되지 않도록 이스케이프
+ const safeText = normalized.replace(/~/g, '&#126;');
+ return window.marked.parse(safeText);
+ }
+ let html = normalized
+ .replace(/&/g, '&amp;')
+ .replace(/</g, '&lt;')
+ .replace(/>/g, '&gt;');
+ html = html
+ .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+ .replace(/^>(.+)$/gm, '<blockquote>$1</blockquote>')
+ .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+ .replace(/`(.+?)`/g, '<code>$1</code>')
+ .replace(/^- (.+)$/gm, '<li>$1</li>')
+ .replace(/(<li>.*<\/li>\n?)+/g, m =>`<ul>${m}</ul>`)
+ .replace(/\n\n+/g, '</p><p>');
+ return `<p>${html}</p>`;
+ }
+
+ // PWA 오프라인 서비스워커 등록 및 앱 설치 이벤트
+ let deferredInstallPrompt = null;
+ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+ window.addEventListener('load', () =>{
+ navigator.serviceWorker.register('./service-worker.js').catch(() =>{});
+ });
+ }
+ window.addEventListener('beforeinstallprompt', e =>{
+ e.preventDefault();
+ deferredInstallPrompt = e;
+ const btn = document.getElementById('installPwaBtn');
+ if (btn) btn.classList.remove('hidden');
+ });
+ async function installOfflineApp() {
+ if (!deferredInstallPrompt) return;
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt = null;
+ // 설치 후에도 오프라인 PDF 저장 메뉴를 사용할 수 있다.
+ }
+
+ // 업로드한 PDF의 Blob URL 저장소 및 현재 모달 상태
+ const uploadedPdfBlobUrls = {};
+ let currentModalFile = '';
+ let currentModalPage = 1;
+
+ function getChunkKoreanText(chunk) {
+ if (!chunk) return '';
+ if (chunk.ko_text && chunk.ko_text.trim()) return chunk.ko_text.trim();
+ const raw = chunk.content || '';
+ if (raw.includes('[ 영문 원문 (Original English)]')) {
+ return raw.split('[ 영문 원문 (Original English)]')[0]
+ .replace(/^\[.*?\]\s*/, '')
+ .trim();
+ }
+ if (raw.includes('[영문 원문 (Original English)]')) {
+ return raw.split('[영문 원문 (Original English)]')[0]
+ .replace(/^\[.*?\]\s*/, '')
+ .trim();
+ }
+ return raw.replace(/^\[.*?\]\s*/, '').trim();
+ }
+
+ function getChunkEnglishText(chunk) {
+ if (!chunk) return '';
+ if (chunk.en_text && chunk.en_text.trim()) return chunk.en_text.trim();
+ const raw = chunk.content || '';
+ if (raw.includes('[ 영문 원문 (Original English)]')) {
+ return raw.split('[ 영문 원문 (Original English)]')[1].trim();
+ }
+ if (raw.includes('[영문 원문 (Original English)]')) {
+ return raw.split('[영문 원문 (Original English)]')[1].trim();
+ }
+ return '';
+ }
+
+ function getPdfPageUrl(fileName, pageNum) {
+ const p = pageNum || 1;
+ if (uploadedPdfBlobUrls[fileName]) {
+ return `${uploadedPdfBlobUrls[fileName]}#page=${p}`;
+ }
+ return `./data/${encodeURIComponent(fileName)}#page=${p}`;
+ }
+
+ // 오프라인 영문->한글 문장/단어 번역 보강기 (사전 번역되지 않은 기타 페이지 열람 시 오프라인 번역 지원)
+ const OFFLINE_WORD_MAP = {
+ 'nuclear': '핵', 'detonation': '폭발', 'fallout': '방사능 낙진', 'radiation': '방사선/방사능',
+ 'shelter': '대피소/은신처', 'inside': '실내로', 'stay': '머무르다', 'hours': '시간',
+ 'minutes': '분', 'water': '물/식수', 'boil': '끓이다', 'boiling': '끓이기',
+ 'bleach': '가정용 락스(염소 표백제)', 'drops': '방울', 'gallon': '갤런(3.8L)',
+ 'filter': '여과하다/필터', 'clean': '깨끗한', 'safe': '안전한', 'emergency': '비상사태/응급',
+ 'supply': '보급품/비상물품', 'kit': '키트', 'food': '식량', 'first aid': '응급처치',
+ 'bleeding': '출혈', 'wound': '상처', 'pressure': '압박', 'dressing': '드레싱/거즈',
+ 'bandage': '붕대', 'tourniquet': '지혈대(토니켓)', 'airway': '기도', 'breathing': '호흡',
+ 'shock': '쇼크', 'fracture': '골절', 'splint': '부목', 'burn': '화상',
+ 'chemical': '화학물질/화학무기', 'biological': '생물학', 'gas': '가스', 'mask': '방독면/마스크',
+ 'decontamination': '제독/오염제거', 'wash': '씻다', 'soap': '비누', 'clothing': '의복/겉옷',
+ 'remove': '제거하다/벗다', 'rope': '로프', 'knot': '매듭', 'loop': '고리',
+ 'bowline': '보우라인 매듭', 'hitch': '히치 매듭', 'fire': '불/화재', 'tinder': '부싯깃',
+ 'kindling': '잔가지 땔감', 'fuel': '주 땔감', 'plant': '식물', 'edible': '식용 가능한',
+ 'poisonous': '독성이 있는', 'direction': '방향', 'north': '북쪽', 'south': '남쪽',
+ 'east': '동쪽', 'west': '서쪽', 'shadow': '그림자', 'signal': '신호', 'rescue': '구조',
+ 'warning': '경고/경보', 'alert': '경보', 'evacuate': '대피하다', 'basement': '지하층',
+ 'building': '건물', 'window': '창문', 'door': '출입문', 'victim': '환자/부상자',
+ 'casualty': '사상자/부상자', 'medical': '의료/의무', 'survival': '생존'
+ };
+
+ function offlineSentenceTranslateFallback(enRaw) {
+ let result = translateEnToKoOfflineJS(enRaw);
+ for (const [enW, koW] of Object.entries(OFFLINE_WORD_MAP)) {
+ const reg = new RegExp(`\\b${enW}\\b`, 'gi');
+ result = result.replace(reg, `${koW}(${enW})`);
+ }
+ return result;
+ }
+
+ async function renderModalKoreanTranslation(fileName, pageNum) {
+ const koBox = document.getElementById('pdfModalKoreanText');
+ const statusEl = document.getElementById('pdfModalTransStatus');
+ const p = pageNum || 1;
+
+ // 1) 로컬 지식베이스(KB)에 사전 번역된 한국어 완역본이 있는지 먼저 확인 (오프라인 0.01초 즉시 표시)
+ const matchedChunks = KB.filter(c =>c.file_name === fileName && Number(c.page) === Number(p));
+ if (matchedChunks.length >0) {
+ statusEl.innerText = '저장된 발췌문';
+ const koParts = matchedChunks.map((c, idx) =>{
+ const koTxt = getChunkKoreanText(c);
+ const enTxt = getChunkEnglishText(c);
+ return `${p}쪽 ${enTxt ? '한국어 참고 해석' : '본문'}\n${koTxt}` +
+ (enTxt ? `\n\n────────────────────\n **[영문 원문 (Original)]**\n${enTxt}` : '');
+ });
+ koBox.innerText = koParts.join('\n\n====================\n\n');
+ return;
+ }
+
+ // 2) KB에서 해당 페이지가 아직 없을 경우(예: 초대형 매뉴얼의 중간 페이지 이동 시) 자동으로 PDF에서 추출하여 번역 수행!
+ statusEl.innerText = '저장된 해석 없음';
+ koBox.innerText = '원본 PDF를 확인하거나 원문과 단어 풀이를 누르세요.';
+ }
+
+ async function translateCurrentModalPageOnDemand() {
+ const koBox = document.getElementById('pdfModalKoreanText');
+ const statusEl = document.getElementById('pdfModalTransStatus');
+ if (!currentModalFile) return;
+
+ statusEl.innerText = '⏳ 페이지 텍스트 추출 및 번역 중...';
+ koBox.innerText = `⏳ [${currentModalFile} - ${currentModalPage}쪽] 원문을 추출하여 한국어로 번역하고 있습니다...`;
+
+ const version = ++pdfViewVersion;
+ // 먼저 KB에 있는 청크 확인
+ const matched = KB.filter(c =>c.file_name === currentModalFile && Number(c.page) === Number(currentModalPage));
+ let rawEn = matched.map(c =>getChunkEnglishText(c) || getChunkKoreanText(c)).join('\n\n').trim();
+
+ // KB에 없는 페이지면 pdf.js로 ./data/파일명.pdf 의 해당 페이지에서 직접 추출
+ if (!rawEn && window.pdfjsLib) {
+ try {
+ const pdfUrl = uploadedPdfBlobUrls[currentModalFile] || `./data/${encodeURIComponent(currentModalFile)}`;
+ const pdf = await window.pdfjsLib.getDocument(pdfUrl).promise;
+ if (currentModalPage >= 1 && currentModalPage <= pdf.numPages) {
+ const page = await pdf.getPage(currentModalPage);
+ const tc = await page.getTextContent();
+ rawEn = tc.items.map(i =>i.str).join(' ').replace(/\s+/g, ' ').trim();
+ }
+ } catch (_) {}
+ }
+
+ if (version !== pdfViewVersion) return;
+ if (!rawEn) {
+ statusEl.innerText = '이미지 페이지';
+ koBox.innerText = '이 페이지는 텍스트가 없는 표지/그림 페이지이거나 스캔 이미지입니다. 오른쪽 원본 PDF 뷰어를 참고해 주세요.';
+ return;
+ }
+
+ statusEl.innerText = '오프라인 단어 풀이';
+ koBox.innerText = '주요 단어 풀이\n' + offlineSentenceTranslateFallback(rawEn) + '\n\n원문\n' + rawEn;
+ }
+
+ let pdfViewVersion = 0;
+ function openPdfAtPage(fileName, pageNum) {
+ pdfViewVersion++;
+ currentModalFile = fileName;
+ currentModalPage = Number(pageNum) || 1;
+ const url = getPdfPageUrl(currentModalFile, currentModalPage);
+ const modal = document.getElementById('pdfViewerModal');
+ const iframe = document.getElementById('pdfModalIframe');
+ const title = document.getElementById('pdfModalTitle');
+ const pageBadge = document.getElementById('pdfModalPageBadge');
+ const newTab = document.getElementById('pdfModalNewTabLink');
+
+ title.innerText = `${currentModalFile} — ${currentModalPage}쪽 (한국어 번역 + 원본 PDF)`;
+ pageBadge.innerText = `${currentModalPage}쪽`;
+ newTab.href = url;
+ iframe.src = url;
+ modal.classList.remove('hidden');
+
+ renderModalKoreanTranslation(currentModalFile, currentModalPage);
+ }
+
+ function stepPdfModalPage(delta) {
+ if (!currentModalFile) return;
+ const nextP = Math.max(1, currentModalPage + delta);
+ openPdfAtPage(currentModalFile, nextP);
+ }
+
+ function closePdfModal() {
+ pdfViewVersion++;
+ const modal = document.getElementById('pdfViewerModal');
+ const iframe = document.getElementById('pdfModalIframe');
+ iframe.src = 'about:blank';
+ modal.classList.add('hidden');
+ }
+
+ function openOfflineDownloadModal() {
+ document.getElementById('offlineDownloadModal').classList.remove('hidden');
+ }
+
+ function closeOfflineDownloadModal() {
+ document.getElementById('offlineDownloadModal').classList.add('hidden');
+ }
+
+ async function precacheAllPdfsAndInstallApp() {
+ const progressEl = document.getElementById('precacheProgressText');
+ progressEl.classList.remove('hidden');
+ const uniqueFiles = [...new Set(KB.map(c =>c.file_name).filter(Boolean))];
+
+ if ('caches' in window) {
+ try {
+ const cache = await caches.open('war-survival-chatbot-offline-v3');
+ let done = 0;
+ for (const fname of uniqueFiles) {
+ done++;
+ progressEl.innerText = `⏳ 오프라인 PDF 저장 중 (${done}/${uniqueFiles.length}): ${fname}`;
+ const pdfUrl = `./data/${encodeURIComponent(fname)}`;
+ try {
+ const resp = await fetch(pdfUrl);
+ if (resp.ok) await cache.put(pdfUrl, resp);
+ } catch (_) {}
+ }
+ progressEl.innerText = ` 전체 ${uniqueFiles.length}종 원본 PDF 오프라인 저장이 완료되었습니다!`;
+ } catch (e) {
+ progressEl.innerText = ` 캐시 저장 중 오류: ${e.message}`;
+ }
+ }
+ if (deferredInstallPrompt) {
+ deferredInstallPrompt.prompt();
+ await deferredInstallPrompt.userChoice;
+ deferredInstallPrompt = null;
+ }
+ }
+
+ function appendMessage(role, markdownText, meta = {}) {
+ const container = document.getElementById('chatContainer');
+ const wrap = document.createElement('div');
+ wrap.className = `max-w-4xl mx-auto flex gap-3 ${role === 'user' ? 'justify-end' : 'justify-start'}`;
+ const bubble = document.createElement('div');
+ if (role === 'user') {
+ bubble.className = 'bg-sky-600 text-white px-4 py-3 rounded-2xl rounded-tr-sm max-w-2xl text-base shadow';
+ bubble.innerText = markdownText;
+ } else {
+ bubble.className = 'bg-slate-900 border border-slate-800 text-slate-100 p-4 rounded-2xl rounded-tl-sm w-full text-base shadow space-y-3';
+ let html = '';
+ const parts = splitBriefAndDetail(markdownText);
+ html += `<div class="prose prose-invert max-w-none text-base answer-body">${renderMarkdownSafe(parts.brief)}</div>`;
+ if (parts.detail) {
+ html += `
+ <details class="mt-2 rounded-xl bg-slate-950/90 border border-sky-500/30 overflow-hidden">
+ <summary class="cursor-pointer px-3.5 py-2.5 text-sm font-bold text-sky-200 hover:bg-sky-950/60 select-none flex items-center justify-between">
+ <span>자세히 보기</span>
+ </summary>
+ <div class="p-3.5 border-t border-slate-800 prose prose-invert max-w-none text-base">
+ ${renderMarkdownSafe(parts.detail)}
+ </div>
+ </details>`;
+ }
+
+ bubble.innerHTML = html;
+ if (meta.sources?.length) {
+ const refs = document.createElement('nav');
+ refs.className = 'pdf-sources';
+ refs.setAttribute('aria-label', '참고 매뉴얼 출처');
+ refs.textContent = '참고 매뉴얼 출처';
+ const seen = new Set();
+ for (const source of meta.sources) {
+ const isWebSource = !!(source.source_url || String(source.file_name || '').startsWith('survivalism.kr'));
+ if (isWebSource) {
+ const webUrl = source.source_url || `https://${source.file_name}`;
+ if (seen.has(webUrl)) continue;
+ seen.add(webUrl);
+ const link = document.createElement('a');
+ link.href = webUrl;
+ link.target = '_blank';
+ link.rel = 'noopener noreferrer';
+ link.textContent = ` 생존도서관 원문 열기 · ${source.file_name} (${source.page}번 조각)`;
+ refs.appendChild(link);
+ continue;
+ }
+ const url = getPdfPageUrl(source.file_name, source.page);
+ if (seen.has(url)) continue;
+ seen.add(url);
+ const row = document.createElement('div');
+ row.className = 'flex items-center justify-between gap-2 flex-wrap';
+ const link = document.createElement('a');
+ link.href = url;
+ link.textContent = ` ${source.file_name} · ${source.page}쪽 바로 열기` + (source.lang === 'en' ? ' · 한국어 해석' : '');
+ link.onclick = event =>{
+ if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+ event.preventDefault();
+ openPdfAtPage(source.file_name, source.page);
+ };
+ const extLink = document.createElement('a');
+ extLink.href = url;
+ extLink.target = '_blank';
+ extLink.rel = 'noopener noreferrer';
+ extLink.className = 'text-sm text-slate-100 no-underline px-2 py-0.5 rounded bg-slate-800 border border-slate-700 hover:bg-slate-700';
+ extLink.textContent = `↗ ${source.page}쪽 새 창`;
+ row.appendChild(link);
+ row.appendChild(extLink);
+ refs.appendChild(row);
+ }
+ bubble.appendChild(refs);
+ }
+ }
+ wrap.appendChild(bubble);
+ container.appendChild(wrap);
+ container.scrollTop = container.scrollHeight;
+ return bubble;
+ }
+
+ async function callExternalLLM(apiKey, model, systemInstruction, userPrompt, geminiOnly = false) {
+ if (!geminiOnly && (apiKey.startsWith('sk-') || model.startsWith('gpt-'))) {
+ const gptModel = model.startsWith('gpt-') ? model : 'gpt-4o-mini';
+ const res = await fetch('https://api.openai.com/v1/chat/completions', {
+ method: 'POST',
+ headers: {
+ 'Content-Type': 'application/json',
+ 'Authorization': `Bearer ${apiKey}`
+ },
+ body: JSON.stringify({
+ model: gptModel,
+ temperature: 0.1,
+ messages: [
+ { role: 'system', content: systemInstruction },
+ { role: 'user', content: userPrompt }
+ ]
+ })
+ });
+ const data = await res.json();
+ if (!res.ok) throw new Error(data.error?.message || `OpenAI 오류 (${res.status})`);
+ return data.choices?.[0]?.message?.content || '';
+ }
+
+ const geminiModel = model.startsWith('gemini-') ? model : 'gemini-2.5-flash-lite';
+ const url = `https://generativelanguage.googleapis.com/v1beta/models/${geminiModel}:generateContent`;
+ const res = await fetch(url, {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+ body: JSON.stringify({
+ system_instruction: { parts: [{ text: systemInstruction }] },
+ contents: [{ role: 'user', parts: [{ text: userPrompt }] }],
+ generationConfig: { temperature: 0.1, maxOutputTokens: 1100 }
+ })
+ });
+ const data = await res.json();
+ if (!res.ok) throw new Error(data.error?.message || `Gemini 오류 (${res.status})`);
+ return data.candidates?.[0]?.content?.parts?.map(p =>p.text || '').join('') || '';
+ }
+
+ async function callOllamaLLM(ollamaUrl, ollamaModel, systemInstruction, userPrompt) {
+ const endpoint = `${ollamaUrl.replace(/\/$/, '')}/api/chat`;
+ const res = await fetch(endpoint, {
+ method: 'POST',
+ headers: { 'Content-Type': 'application/json' },
+ body: JSON.stringify({
+ model: ollamaModel,
+ stream: false,
+ options: { temperature: 0.1 },
+ messages: [
+ { role: 'system', content: systemInstruction },
+ { role: 'user', content: userPrompt }
+ ]
+ })
+ });
+ if (!res.ok) throw new Error(`Ollama 연결 실패 (${res.status})`);
+ const data = await res.json();
+ return data.message?.content || '';
+ }
+
+ let earthquakeContext = null;
+
+ function earthquakeResponse(query) {
+ const q = query.replace(/\s+/g, '');
+ const previous = earthquakeContext;
+ earthquakeContext = null;
+ const explicit = /지진|여진/.test(q);
+ const car = /운전|자동차안|차안|차량안|차에타/.test(q);
+ const outdoors = /실외|길거리|길을?걷|건물밖|밖에있|거리에서|야외/.test(q);
+ const indoor = /실내|집안|집에|건물안/.test(q);
+ const stopped = /(?:흔들림|진동|지진|여진)(?:이|가|은|는)?(?:방금)?(?:멈췄|멎었|끝났|그쳤)/.test(q);
+ const shaking = /흔들려|흔들리고있|흔들리는데/.test(q);
+ const followup = previous && (stopped || shaking || car || outdoors || indoor || /나가도|대피해도/.test(q));
+ if (/지진해일|쓰나미|지하철|전철|엘리베이터안|화재|홍수/.test(q)) return '';
+ if (!explicit && !followup && !(shaking && /집|건물|바닥/.test(q))) return '';
+ if (/규모|진앙|진원|발생시각|몇시|어디서났/.test(q) && !/어떻게|대피|대처/.test(q)) {
+ return '실시간 지진 정보는 [기상청 날씨누리](https://www.weather.go.kr/)의 지진 정보에서 발생 시각과 지역을 확인하세요.';
+ }
+ if (/준비|훈련|대비|미리|평소|비상가방/.test(q) && !stopped && !shaking) return '';
+ if (!followup && !stopped && !shaking && !car && !outdoors &&
+ !/났|발생했|발생중|지금|방금|대피|대처|행동요령|어떻게|어떡/.test(q)) return '';
+ const place = car ? 'car' : outdoors ? 'outside' : indoor ? 'inside' : followup ? previous.place : '';
+ const afterShaking = stopped || (!shaking && followup && previous.stopped);
+ earthquakeContext = { place, stopped: Boolean(afterShaking) };
+ if (place === 'car') {
+ return '**차 안이라면** 운전자는 비상등을 켜고 서서히 감속해 도로 오른쪽에 정차하세요. 라디오의 지진 안내를 확인하세요.\n\n[행정안전부 장소별 행동요령](https://www.0404.go.kr/files/download/FILE_000000000100727/1)';
+ }
+ const during = '**흔들리는 동안** 실내에서는 튼튼한 탁자 아래로 들어가 머리와 몸을 보호하고 탁자 다리를 잡으세요. 흔들리는 중에 밖으로 뛰어나가지 마세요.';
+ const after = '**흔들림이 멈추면** 출구를 확보하고 계단으로 대피하세요. 엘리베이터는 이용하지 마세요.';
+ const outside = '**실외에서는** 가방이나 팔로 머리를 보호하고 건물과 담장에서 떨어진 공터로 이동하세요.';
+ const steps = place === 'outside' ? [outside, '낙하물에 주의하고 재난방송을 확인하세요.'] : afterShaking ? [after, outside, '여진으로 다시 흔들리면 현재 위치에서 먼저 몸을 보호하세요.'] : [during, after, outside];
+ return steps.map((step, i) =>(i + 1) + '. ' + step).join('\n') +
+ '\n\n[행정안전부 지진 행동요령](https://m.safekorea.go.kr/safekorea-kor/em/emergency/emergency_eq2.html)';
+ }
+
+ async function handleChatSubmit(e) {
+ e.preventDefault();
+ const inputEl = document.getElementById('userInput');
+ const query = inputEl.value.trim();
+ if (!query) return;
+ inputEl.value = '';
+ document.querySelector('.welcome')?.remove();
+ appendMessage('user', query);
+ const immediateAnswer = earthquakeResponse(query);
+ if (immediateAnswer) {
+ appendMessage('assistant', immediateAnswer);
+ return;
+ }
+
+ const engineMode = document.getElementById('engineModeSelect').value;
+ const apiKey = document.getElementById('apiKeyInput').value.trim();
+ const model = document.getElementById('modelSelect').value;
+ const ollamaModel = document.getElementById('ollamaModelSelect').value;
+ const ollamaUrl = document.getElementById('ollamaUrlInput').value.trim();
+ const topK = parseInt(document.getElementById('topKRange').value, 10) || 4;
+ const searchType = document.getElementById('searchTypeSelect').value;
+
+ // 1. 한국어 질문 ->한·영 교차 검색어 자동 확장
+ const bilingualInfo = rewriteBilingualQueryJS(query);
+ // 2. 한글 + 영문 PDF 통합 MMR 검색
+ const retrieved = retrieveBilingualChunksJS(bilingualInfo, topK, searchType);
+ if (!retrieved.length) {
+ appendMessage('assistant', '선택한 매뉴얼에서 관련 지침을 찾지 못했어요. 재난 종류와 현재 상황을 조금 더 구체적으로 알려 주세요.');
+ return;
+ }
+ const contextText = retrieved.map((doc, idx) =>
+ `[문서 ${idx + 1} | 출처: ${doc.file_name} (${doc.page}쪽)]\n${doc.content.slice(0, 750)}`
+ ).join('\n\n---\n\n');
+ const sysPrompt =
+ '너는 전시·재난·생존·응급처치 전문 AI 튜터다.\n' +
+ '[참고 문서]에는 한국어 문서와 영문 문서(FEMA, 미 육군 생존·응급처치 교범, 스카우트 매듭법 등)가 함께 들어 있다.\n' +
+ '영문 문서에서 찾은 내용도 반드시 자연스럽고 정확한 한국어로 번역·통합하여 다음 4단계 구조로 설명하라:\n' +
+ '1) ### 핵심 답변: 질문에 대한 명확한 한국어 결론 2~3문장\n' +
+ '2) ### 원리 및 상세 해설: 왜 그렇게 행동해야 하는지 원리·배경 설명\n' +
+ '3) ### 단계별 생존·행동 수칙: 구체적인 절차와 수치를 3~5개 항목으로 정리\n' +
+ '4) >**출처:** 참고한 한글·영문 문서명과 페이지 번호 표기\n\n' +
+ `[참고 문서]\n${contextText}`;
+
+ // 3. 선택된 모드에 따라 한국어 답변 생성
+ let answer = '';
+ if (engineMode === 'gemini_api') {
+ const keyInput = document.getElementById('geminiKey');
+ if (!keyInput.value.trim()) {
+ appendMessage('assistant', 'Gemini API 키를 입력한 뒤 질문을 다시 보내세요. 키 없이 사용하려면 무료 모드를 선택하세요.');
+ inputEl.value = query;
+ keyInput.focus();
+ return;
+ }
+ const pending = appendMessage('assistant', 'Gemini가 매뉴얼을 확인하고 있어요…');
+ try {
+ answer = await callExternalLLM(keyInput.value.trim(), 'gemini-3.5-flash-lite', sysPrompt, query, true);
+ if (!answer.trim()) throw new Error('empty');
+ } catch {
+ appendMessage('assistant', 'Gemini 답변을 받지 못했어요. 연결, API 키와 사용 한도를 확인하거나 무료 모드로 전환하세요.');
+ return;
+ } finally {
+ pending.parentElement.remove();
+ }
+ } else if (engineMode === 'offline_rag') {
+ answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
+ } else if (engineMode === 'opensource_llm') {
+ const loadingBubble = appendMessage('assistant', `⏳ 무료 오픈소스 LLM (${ollamaModel})이 한·영 문서를 한국어로 종합 중입니다...`);
+ try {
+ answer = await callOllamaLLM(ollamaUrl, ollamaModel, sysPrompt, query);
+ loadingBubble.parentElement.remove();
+ } catch (_) {
+ loadingBubble.parentElement.remove();
+ answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
+ }
+ } else {
+ if (!apiKey) {
+ answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
+ } else {
+ const loadingBubble = appendMessage('assistant', `⏳ Gemini 초경량 모델(${model})이 한·영 문서를 한국어로 종합 중입니다...`);
+ try {
+ answer = await callExternalLLM(apiKey, model, sysPrompt, query);
+ loadingBubble.parentElement.remove();
+ } catch (_) {
+ loadingBubble.parentElement.remove();
+ answer = synthesizeKoreanAnswerJS(query, retrieved, bilingualInfo);
+ }
+ }
+ }
+
+ appendMessage('assistant', answer, {
+ bilingualQuery: bilingualInfo.display,
+ sources: retrieved
+ });
+ }
+
+ window.addEventListener('DOMContentLoaded', () =>{
+ initApp();
+ renderChecklistTab();
+ loadEmergencyCard();
+ });
+ </script>
+
+ <script>
+ function switchMainTab(tab) {
+ const chatSec = document.getElementById('chatTabSection');
+ const chkSec = document.getElementById('checklistTabSection');
+ const btnChat = document.getElementById('tabBtnChat');
+ const btnChk = document.getElementById('tabBtnChecklist');
+ const inputForm = document.getElementById('chatInputForm') || document.querySelector('form[onsubmit*="handleChatSubmit"]');
+ if (tab === 'checklist') {
+ if (chatSec) chatSec.classList.add('hidden');
+ if (chkSec) chkSec.classList.remove('hidden');
+ if (inputForm) inputForm.classList.add('hidden');
+ if (btnChat) btnChat.className = 'text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700';
+ if (btnChk) btnChk.className = 'text-sm font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400';
+ renderChecklistTab();
+ } else {
+ if (chkSec) chkSec.classList.add('hidden');
+ if (chatSec) chatSec.classList.remove('hidden');
+ if (inputForm) inputForm.classList.remove('hidden');
+ if (btnChk) btnChk.className = 'text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700';
+ if (btnChat) btnChat.className = 'text-sm font-bold px-3 py-1.5 rounded-lg bg-sky-600 text-white border border-sky-400';
+ }
+ }
+
+ function setSourceFilter(val) {
+ activePdfFilter = val;
+ const sel = document.getElementById('pdfFilterSelect');
+ if (sel) sel.value = val;
+ document.querySelectorAll('.src-filter-pill').forEach(btn =>{
+ const active = btn.getAttribute('data-src-filter') === val;
+ btn.className = active
+ ? 'src-filter-pill text-sm font-bold px-2.5 py-1 rounded-full bg-sky-600 text-white border border-sky-400'
+ : 'src-filter-pill text-sm font-bold px-2.5 py-1 rounded-full bg-slate-800 text-slate-100 border border-slate-700';
+ });
+ }
+
+ const QUICK_SCENARIOS = {
+ air_raid: {
+ title: ' 공습경보 발령 시 10초 행동 수칙',
+ md: '### 핵심 행동 (공습경보)\n1. **즉시 대피:** 가까운 민방위 대피소, 지하철역, 지하주차장 등 지하시설로 신속히 이동하세요.\n2. **승강기 금지:** 아파트·고층건물에서는 엘리베이터 대신 비상계단을 이용하세요.\n3. **운전 중:** 가까운 공터나 도로 오른쪽에 정차 후 대피하세요.\n4. **라디오 청취:** 정부 공식 재난방송을 들으며 유언비어에 동요하지 마세요.',
+ sources: [
+ { file_name: '2026_비상시국민행동요령_리플릿(최종).pdf', page: 2, lang: 'ko' },
+ { file_name: '2026_비상시국민행동요령_홍보책자(최종).pdf', page: 6, lang: 'ko' }
+ ]
+ },
+ cbrn: {
+ title: ' 화생방(화학·생물학) 경보 10초 행동 수칙',
+ md: '### 핵심 행동 (화생방 경보)\n1. **오염 차단:** 실내로 대피해 창문·문을 닫고 에어컨·환풍기를 끄며 틈새를 테이프/젖은 수건으로 막으세요.\n2. **바람 방향 대피:** 오염 지역에서 내게 바람이 불면 **바람 방향과 직각(옆)** 으로, 반대로 불면 바람이 오는 방향으로 대피하세요.\n3. **호흡기 보호:** 방독면이나 물수건·마스크로 코와 입을 막으세요.\n4. **제독:** 오염된 겉옷은 벗어 밀봉하고 비누와 흐르는 물로 씻으세요.',
+ sources: [
+ { file_name: 'Chemical_Emergencies_KO_final.pdf', page: 1, lang: 'ko' },
+ { file_name: '2026_비상시국민행동요령_리플릿(최종).pdf', page: 2, lang: 'ko' }
+ ]
+ },
+ nuclear: {
+ title: ' 핵폭발·방사능 낙진 72시간 10초 행동 수칙',
+ md: '### 핵심 행동 (핵폭발 시)\n1. **섬광 즉시 엎드리기:** 빛을 보면 즉시 엎드려 눈·귀를 막고 입을 약간 벌리며 배가 땅에 닿지 않게 하세요.\n2. **실내 대피(가장 안쪽/지하):** 10분 이내에 콘크리트 건물 지하 깊은 곳이나 창문 없는 중앙부로 이동하세요.\n3. **24~72시간 실내 대기:** 방사능 낙진이 가라앉을 때까지 최소 24시간(권장 72시간) 실내에 머무르며 정부 안내를 기다리세요.\n4. **오염 제거:** 외부 노출 시 겉옷을 벗어 밀봉하고, 린스 없이 샴푸·비누로 샤워하세요.',
+ sources: [
+ { file_name: 'fema-nuclear-detonation-72-hour-2023.pdf', page: 1, lang: 'en' },
+ { file_name: '2026_비상시국민행동요령_리플릿(최종).pdf', page: 2, lang: 'ko' }
+ ]
+ },
+ power: {
+ title: ' 정전·단수 시 10초 행동 수칙',
+ md: '### 핵심 행동 (정전·단수)\n1. **냉장고 문 닫기:** 정전 시 냉장고는 약 4시간, 가득 찬 냉동고는 약 48시간 냉기를 유지합니다.\n2. **가전제품 플러그 뽑기:** 복전 시 과전류(서지)로 인한 화재·고장을 막기 위해 주요 가전 플러그를 뽑고 전등 1개만 켜두세요.\n3. **일산화탄소 주의:** 휴대용 발전기·캠핑 난로는 절대 실내에서 사용하지 마세요.\n4. **단수 대비:** 욕조·양동이에 생활용수를 미리 받아두고, 식수는 따로 구분해 보관하세요.',
+ sources: [
+ { file_name: 'survivalism.kr/bunker/shelter-fema-ready-gov-power-outage', page: 1, lang: 'ko', source_url: 'https://survivalism.kr/bunker/shelter-fema-ready-gov-power-outage' },
+ { file_name: 'emergency-supply-list_korean.pdf', page: 1, lang: 'ko' }
+ ]
+ },
+ first_aid: {
+ title: ' 심한 출혈·응급처치 10초 행동 수칙',
+ md: '### 핵심 행동 (출혈·응급처치)\n1. **직접 압박:** 깨끗한 거즈·천으로 상처 부위를 강하고 일정하게 직접 눌러 지혈하세요.\n2. **지혈대(Tourniquet):** 팔·다리의 생명을 위협하는 대량 출혈이 직접 압박으로 멈추지 않으면 상처 위쪽 5~7cm에 지혈대를 단단히 감고 시간을 기록하세요.\n3. **기도 확보 & 쇼크 예방:** 의식·호흡을 확인하고, 환자를 눕혀 담요 등으로 체온을 유지하세요.\n4. **골절 고정:** 부목으로 다친 부위 위·아래 관절을 함께 고정하세요.',
+ sources: [
+ { file_name: 'us-army-fm-4-25-11-first-aid-2002.pdf', page: 1, lang: 'en' },
+ { file_name: 'ST31-91B.pdf', page: 1, lang: 'en' }
+ ]
+ },
+ water: {
+ title: ' 비상시 식수 확보·정화 10초 행동 수칙',
+ md: '### 핵심 행동 (식수 정화)\n1. **1순위 끓이기:** 맑은 물(탁하면 천·커피필터로 먼저 거르기)을 **팔팔 1분 이상**(해발 2,000m 이상은 3분) 끓여 식히세요.\n2. **무향 가정용 락스(염소 소독):** 끓일 수 없을 때 1L당 락스 약 2방울(4L당 8방울)을 넣고 잘 섞어 30분 후 약한 락스 냄새가 나면 사용합니다.\n3. **1인 1일 최소량:** 음용·위생 포함 최소 1인당 하루 2~4L 기준으로 3일치 이상 확보하세요.',
+ sources: [
+ { file_name: 'make-water-safe-during-emergency-p.pdf', page: 1, lang: 'ko' },
+ { file_name: 'Preventing_Illness_During_an_Emergency_KO_final.pdf', page: 1, lang: 'ko' }
+ ]
+ }
+ };
+
+ function showQuickScenario(key) {
+ const sc = QUICK_SCENARIOS[key];
+ if (!sc) return;
+ switchMainTab('chat');
+ document.querySelector('.welcome')?.remove();
+ appendMessage('user', sc.title);
+ appendMessage('assistant', sc.md, { sources: sc.sources });
+ }
+
+ const CHECKLIST_DATA = [
+ {
+ cat: '1. 생존 가방 (즉시 대피용)',
+ items: ['신분증·현금·비상연락카드(방수팩)', '보조배터리·충전 케이블', '손전등·예비 건전지', '라디오(건전지/자가발전)', '호루라기·다용도 칼/가위', '우비·보온포·여벌 옷']
+ },
+ {
+ cat: '2. 식수 & 비상 식량',
+ items: ['생수 (1인 1일 2~4L × 3일분 이상)', '전투식량·통조림·에너지바 등 비조리 식품', '수동 캔따개·일회용 수저', '휴대용 버너·부탄가스', '정수 알약 또는 무향 락스(식수 소독용)']
+ },
+ {
+ cat: '3. 정전·조명·생활 도구',
+ items: ['헤드랜턴 / 작업용 장갑(면·고무)', '투명·알루미늄 테이프(틈새 밀봉용)', '대형 김장봉투·지퍼백(방수/오염물 밀봉)', '라이터·방수 성냥', '로프(파라코드) 및 매듭 가이드']
+ },
+ {
+ cat: '4. 위생 & 방역 용품',
+ items: ['물티슈·휴지·손소독제', '마스크(KF94/방진)·방독면', '비누·치약·생리용품', '간이 변기용 비닐·쓰레기봉투']
+ },
+ {
+ cat: '5. 응급처치 & 개인 상비약',
+ items: ['소독약·멸균 거즈·압박 붕대·반창고', '지혈대(토니켓)·삼각건·부목용품', '해열진통제·지사제·연고', '가족 개인 처방약(만성질환약 1~2주분)']
+ }
+ ];
+
+ function getChecklistState() {
+ try { return JSON.parse(localStorage.getItem('war_checklist_state') || '{}'); }
+ catch { return {}; }
+ }
+
+ function toggleChecklistItem(id, checked) {
+ const st = getChecklistState();
+ st[id] = !!checked;
+ localStorage.setItem('war_checklist_state', JSON.stringify(st));
+ renderChecklistTab();
+ }
+
+ function resetChecklist() {
+ if (!confirm('체크리스트 선택을 모두 초기화할까요?')) return;
+ localStorage.removeItem('war_checklist_state');
+ renderChecklistTab();
+ }
+
+ function renderChecklistTab() {
+ const grid = document.getElementById('checklistCategoriesGrid');
+ if (!grid) return;
+ const st = getChecklistState();
+ const uncheckedOnly = document.getElementById('chkUncheckedOnly')?.checked;
+ let total = 0, done = 0;
+
+ grid.innerHTML = CHECKLIST_DATA.map((group, gIdx) =>{
+ const itemsHtml = group.items.map((label, iIdx) =>{
+ const id = `c_${gIdx}_${iIdx}`;
+ const isChecked = !!st[id];
+ total++;
+ if (isChecked) done++;
+ if (uncheckedOnly && isChecked) return '';
+ return `
+ <label class="flex items-center gap-2.5 p-2 rounded-lg hover:bg-slate-800/70 cursor-pointer text-sm ${isChecked ? 'text-slate-200 line-through' : 'text-slate-100'}">
+ <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleChecklistItem('${id}', this.checked)" class="w-4 h-4 accent-emerald-500" />
+ <span>${label}</span>
+ </label>
+ `;
+ }).join('');
+ return `
+ <div class="bg-slate-900 border border-slate-700 rounded-2xl p-4 space-y-2">
+ <h4 class="text-base font-bold text-sky-200 border-b border-slate-800 pb-2">${group.cat}</h4>
+ <div class="space-y-1">${itemsHtml || '<div class="text-sm text-emerald-400 py-2">이 항목은 모두 준비 완료되었습니다!</div>'}</div>
+ </div>
+ `;
+ }).join('');
+
+ const pct = total ? Math.round((done / total) * 100) : 0;
+ const txtEl = document.getElementById('checklistProgressText');
+ const pctEl = document.getElementById('checklistProgressPct');
+ const barEl = document.getElementById('checklistProgressBar');
+ if (txtEl) txtEl.textContent = `${done} / ${total}개 준비 완료`;
+ if (pctEl) pctEl.textContent = `${pct}%`;
+ if (barEl) barEl.style.width = `${pct}%`;
+ }
+
+ function saveEmergencyCard() {
+ const data = {
+ meet1: document.getElementById('cardMeet1')?.value || '',
+ meet2: document.getElementById('cardMeet2')?.value || '',
+ remote: document.getElementById('cardRemoteContact')?.value || '',
+ medical: document.getElementById('cardMedical')?.value || ''
+ };
+ localStorage.setItem('war_emergency_card', JSON.stringify(data));
+ }
+
+ function loadEmergencyCard() {
+ try {
+ const data = JSON.parse(localStorage.getItem('war_emergency_card') || '{}');
+ if (document.getElementById('cardMeet1')) document.getElementById('cardMeet1').value = data.meet1 || '';
+ if (document.getElementById('cardMeet2')) document.getElementById('cardMeet2').value = data.meet2 || '';
+ if (document.getElementById('cardRemoteContact')) document.getElementById('cardRemoteContact').value = data.remote || '';
+ if (document.getElementById('cardMedical')) document.getElementById('cardMedical').value = data.medical || '';
+ } catch {}
+ }
+ </script>
 </body>
 </html>
