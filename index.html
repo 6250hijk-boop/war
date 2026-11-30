@@ -223,7 +223,7 @@
  <button type="button" id="tabBtnChecklist" onclick="switchMainTab('checklist')" class="text-sm font-bold px-3 py-1.5 rounded-lg bg-slate-800 text-slate-100 border border-slate-700 hover:bg-slate-700">생존배낭·비상연락 점검표</button>
  </div>
  </div>
- <div class="header-actions"><button id="installPwaBtn" onclick="openOfflineDownloadModal()">오프라인 저장</button><button id="settingsButton" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">설정</button></div>
+ <div class="header-actions"><button type="button" id="offlineModeToggleBtn" onclick="toggleOfflineOnlyMode()" style="border-color:#475569;">오프라인 모드 켜기</button><button id="installPwaBtn" onclick="openOfflineDownloadModal()">오프라인 저장</button><button id="settingsButton" aria-controls="sidebar" aria-expanded="false" onclick="toggleSidebar()">설정</button></div>
  </header>
 
  <section id="chatTabSection" class="flex-1 flex flex-col min-h-0">
@@ -323,9 +323,9 @@
  <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 space-y-4 shadow-2xl">
  <div class="flex items-center justify-between border-b border-slate-800 pb-3">
  <h3 class="font-bold text-base text-white flex items-center gap-2">
- <span>바탕화면 오프라인 앱 + 전체 PDF(32종) 설치</span>
+ <span>바탕화면 오프라인 앱 + 전체 PDF 일괄 저장</span>
  </h3>
- <button onclick="closeOfflineDownloadModal()" class="text-slate-200 hover:text-white text-lg"></button>
+ <button onclick="closeOfflineDownloadModal()" class="text-slate-100 hover:text-white text-base px-2.5 py-1 rounded bg-slate-800 border border-slate-600">닫기</button>
  </div>
 
  <div class="space-y-3 text-sm text-slate-100 leading-relaxed">
@@ -347,9 +347,13 @@
  </p>
  <button onclick="precacheAllPdfsAndInstallApp()" id="precachePdfBtn"
  class="w-full py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-sm shadow transition">
- 32종 PDF 오프라인 캐시 저장 및 앱 설치 시작
+ 전체 PDF 오프라인 캐시 저장 및 앱 설치 시작
  </button>
  <div id="precacheProgressText" class="text-sm text-amber-200 hidden"></div>
+ <button type="button" id="modalOfflineModeBtn" onclick="toggleOfflineOnlyMode(true)"
+ class="w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm shadow transition">
+ 오프라인 모드 켜기 (인터넷 없이 PDF에서만 검색)
+ </button>
  </div>
  </div>
  </div>
@@ -743,10 +747,13 @@
 
  function retrieveBilingualChunksJS(bilingualInfo, topK = 4, mode = 'mmr') {
  let pool = KB;
- if (activePdfFilter === 'KO_ONLY') pool = KB.filter(c =>c.lang === 'ko' && !String(c.file_name || '').startsWith('survivalism.kr'));
- else if (activePdfFilter === 'EN_ONLY') pool = KB.filter(c =>c.lang === 'en');
- else if (activePdfFilter === 'WEB_ONLY') pool = KB.filter(c =>String(c.file_name || '').startsWith('survivalism.kr') || !!c.source_url);
- else if (activePdfFilter !== 'ALL') pool = KB.filter(c =>c.file_name === activePdfFilter);
+ if (offlineOnlyMode) {
+ pool = pool.filter(c =>!String(c.file_name || '').startsWith('survivalism.kr') && !c.source_url);
+ }
+ if (activePdfFilter === 'KO_ONLY') pool = pool.filter(c =>c.lang === 'ko' && !String(c.file_name || '').startsWith('survivalism.kr'));
+ else if (activePdfFilter === 'EN_ONLY') pool = pool.filter(c =>c.lang === 'en');
+ else if (activePdfFilter === 'WEB_ONLY') pool = offlineOnlyMode ? [] : pool.filter(c =>String(c.file_name || '').startsWith('survivalism.kr') || !!c.source_url);
+ else if (activePdfFilter !== 'ALL') pool = pool.filter(c =>c.file_name === activePdfFilter);
  if (pool.length === 0) return [];
 
  const allTerms = bilingualInfo.searchQuery
@@ -1126,24 +1133,33 @@
  async function precacheAllPdfsAndInstallApp() {
  const progressEl = document.getElementById('precacheProgressText');
  progressEl.classList.remove('hidden');
- const uniqueFiles = [...new Set(KB.map(c =>c.file_name).filter(Boolean))];
+ const uniqueFiles = [...new Set(KB.map(c =>c.file_name).filter(f => f && f.toLowerCase().endsWith('.pdf')))];
+ const coreAssets = ['./', './index.html', './fonts.css', './knowledge_base.js', './manifest.json'];
 
  if ('caches' in window) {
  try {
  const cache = await caches.open('war-survival-chatbot-offline-v3');
+ for (const asset of coreAssets) {
+   try {
+     const resp = await fetch(asset);
+     if (resp.ok) await cache.put(asset, resp);
+   } catch (_) {}
+ }
  let done = 0;
  for (const fname of uniqueFiles) {
  done++;
- progressEl.innerText = `⏳ 오프라인 PDF 저장 중 (${done}/${uniqueFiles.length}): ${fname}`;
+ progressEl.innerText = `오프라인 PDF 저장 중 (${done}/${uniqueFiles.length}): ${fname}`;
  const pdfUrl = `./data/${encodeURIComponent(fname)}`;
  try {
  const resp = await fetch(pdfUrl);
  if (resp.ok) await cache.put(pdfUrl, resp);
  } catch (_) {}
  }
- progressEl.innerText = ` 전체 ${uniqueFiles.length}종 원본 PDF 오프라인 저장이 완료되었습니다!`;
+ progressEl.innerText = `전체 ${uniqueFiles.length}종 원본 PDF 오프라인 저장이 완료되었습니다! 아래 [오프라인 모드 켜기]를 누르면 인터넷 없이 PDF에서만 검색합니다.`;
+ const modalOffBtn = document.getElementById('modalOfflineModeBtn');
+ if (modalOffBtn) modalOffBtn.classList.add('ring-2', 'ring-amber-300');
  } catch (e) {
- progressEl.innerText = ` 캐시 저장 중 오류: ${e.message}`;
+ progressEl.innerText = `캐시 저장 중 오류: ${e.message}`;
  }
  }
  if (deferredInstallPrompt) {
@@ -1436,10 +1452,59 @@
  });
  }
 
+ let offlineOnlyMode = localStorage.getItem('war_offline_only_mode') === 'true';
+
+ function applyOfflineOnlyModeUI() {
+ const btn = document.getElementById('offlineModeToggleBtn');
+ const modalBtn = document.getElementById('modalOfflineModeBtn');
+ const engSel = document.getElementById('engineModeSelect');
+ if (offlineOnlyMode) {
+ if (btn) {
+ btn.textContent = '오프라인 모드: 켜짐 (PDF 전용)';
+ btn.style.backgroundColor = '#15803d';
+ btn.style.borderColor = '#4ade80';
+ btn.style.color = '#ffffff';
+ }
+ if (modalBtn) {
+ modalBtn.textContent = '오프라인 모드 켜짐 (PDF 전용 · 끄려면 클릭)';
+ modalBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-amber-700 hover:bg-amber-600 text-white font-bold text-sm shadow transition';
+ }
+ if (engSel && engSel.value !== 'offline_rag') {
+ engSel.value = 'offline_rag';
+ }
+ if (activePdfFilter === 'WEB_ONLY') {
+ setSourceFilter('ALL');
+ }
+ } else {
+ if (btn) {
+ btn.textContent = '오프라인 모드 켜기';
+ btn.style.backgroundColor = '#1e293b';
+ btn.style.borderColor = '#475569';
+ btn.style.color = '#ffffff';
+ }
+ if (modalBtn) {
+ modalBtn.textContent = '오프라인 모드 켜기 (인터넷 없이 PDF에서만 검색)';
+ modalBtn.className = 'w-full py-2.5 px-4 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-sm shadow transition';
+ }
+ }
+ const webPill = document.querySelector('[data-src-filter="WEB_ONLY"]');
+ if (webPill) webPill.style.display = offlineOnlyMode ? 'none' : '';
+ }
+
+ function toggleOfflineOnlyMode(forceOn = null) {
+ offlineOnlyMode = (typeof forceOn === 'boolean') ? forceOn : !offlineOnlyMode;
+ localStorage.setItem('war_offline_only_mode', offlineOnlyMode ? 'true' : 'false');
+ applyOfflineOnlyModeUI();
+ if (offlineOnlyMode) {
+ closeOfflineDownloadModal();
+ }
+ }
+
  window.addEventListener('DOMContentLoaded', () =>{
  initApp();
  renderChecklistTab();
  loadEmergencyCard();
+ applyOfflineOnlyModeUI();
  });
  </script>
 
@@ -1535,7 +1600,10 @@
  switchMainTab('chat');
  document.querySelector('.welcome')?.remove();
  appendMessage('user', sc.title);
- appendMessage('assistant', sc.md, { sources: sc.sources });
+ const sources = offlineOnlyMode
+ ? (sc.sources || []).filter(s =>!s.source_url && !String(s.file_name || '').startsWith('survivalism.kr'))
+ : sc.sources;
+ appendMessage('assistant', sc.md, { sources });
  }
 
  const CHECKLIST_DATA = [
