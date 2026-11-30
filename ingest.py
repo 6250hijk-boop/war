@@ -13,10 +13,39 @@ from pathlib import Path
 
 import pypdf
 from dotenv import load_dotenv
-from langchain_community.vectorstores import FAISS
-from langchain_core.documents import Document
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
-from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+try:
+    from langchain_core.documents import Document
+    from langchain_text_splitters import RecursiveCharacterTextSplitter
+except ImportError:
+    class Document:
+        def __init__(self, page_content: str, metadata: dict | None = None):
+            self.page_content = page_content
+            self.metadata = metadata or {}
+
+    class RecursiveCharacterTextSplitter:
+        def __init__(self, chunk_size: int = 1000, chunk_overlap: int = 180, separators=None):
+            self.chunk_size = chunk_size
+            self.chunk_overlap = chunk_overlap
+
+        def split_documents(self, docs: list[Document]) -> list[Document]:
+            out: list[Document] = []
+            for d in docs:
+                text = d.page_content or ""
+                if len(text) <= self.chunk_size:
+                    out.append(d)
+                    continue
+                start = 0
+                n = len(text)
+                while start < n:
+                    end = min(n, start + self.chunk_size)
+                    chunk = text[start:end].strip()
+                    if chunk:
+                        out.append(Document(page_content=chunk, metadata=dict(d.metadata)))
+                    if end >= n:
+                        break
+                    start = max(end - self.chunk_overlap, start + 1)
+            return out
 
 from bilingual_engine import (
     is_mostly_english,
@@ -96,21 +125,24 @@ def load_saved_api_key() -> str:
 
 
 def get_pdf_files() -> list[Path]:
-    """C:\\Users\\6250h\\Desktop\\war\\data 폴더 내의 PDF 목록을 반환합니다 (' (1).pdf' 중복 사본 제외)."""
-    if not DATA_DIR.exists():
-        return []
-    all_pdfs = sorted(DATA_DIR.glob("*.pdf"))
-    unique_pdfs: list[Path] = []
-    for p in all_pdfs:
-        if " (1)" in p.stem:
-            orig = DATA_DIR / (p.stem.replace(" (1)", "") + p.suffix)
-            if orig.exists():
-                continue
-        unique_pdfs.append(p)
-    return unique_pdfs
+    """system/data 및 war/data 폴더 내의 PDF 목록을 반환합니다 (' (1).pdf' 및 중복 파일명 제외)."""
+    search_dirs = [SYSTEM_DIR / "data", DATA_DIR]
+    by_name: dict[str, Path] = {}
+    for d in search_dirs:
+        if not d.exists():
+            continue
+        for p in sorted(d.glob("*.pdf")):
+            if " (1)" in p.stem:
+                orig = d / (p.stem.replace(" (1)", "") + p.suffix)
+                if orig.exists():
+                    continue
+            if p.name not in by_name:
+                by_name[p.name] = p
+    return [by_name[k] for k in sorted(by_name.keys())]
 
 
-def get_embeddings(api_key: str | None = None) -> GoogleGenerativeAIEmbeddings:
+def get_embeddings(api_key: str | None = None):
+    from langchain_google_genai import GoogleGenerativeAIEmbeddings
     key = (api_key or "").strip() or load_saved_api_key()
     if not key:
         raise ValueError("GEMINI_API_KEY가 설정되지 않았습니다.")
@@ -227,9 +259,23 @@ def build_offline_knowledge_base() -> list[dict]:
                 "file_name": c.metadata.get("file_name", ""),
                 "page": c.metadata.get("page_number", 1),
                 "lang": c.metadata.get("lang", "ko"),
+                "source_group": "en_pdf" if c.metadata.get("lang", "ko") == "en" else "ko_pdf",
                 "content": c.page_content.strip(),
             }
         )
+
+    # survivalism.kr/library 웹 크롤링 자료 통합
+    try:
+        from crawl_web import crawl_survivalism_library
+        web_records = crawl_survivalism_library()
+        for wr in web_records:
+            wr["source_group"] = "web"
+        kb_records.extend(web_records)
+    except Exception as e:
+        print(f"[안내] 웹 크롤링 통합 건너뜀: {e}")
+
+    for idx, rec in enumerate(kb_records):
+        rec["id"] = idx
 
     SYSTEM_DIR.mkdir(parents=True, exist_ok=True)
     KB_JSON_PATH.write_text(json.dumps(kb_records, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -241,8 +287,9 @@ def build_offline_knowledge_base() -> list[dict]:
     return kb_records
 
 
-def build_vector_store(api_key: str | None = None) -> FAISS:
+def build_vector_store(api_key: str | None = None):
     """(선택) Gemini 임베딩 API를 사용하여 FAISS 인덱스를 ./db/faiss 에 저장합니다."""
+    from langchain_community.vectorstores import FAISS
     chunks = load_and_translate_all_pdfs()
     emb = get_embeddings(api_key=api_key)
     batch_size = 40
