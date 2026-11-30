@@ -16,7 +16,7 @@
  *, *::before, *::after { box-sizing: border-box; }
  html, body {
  margin: 0; padding: 0; height: 100vh; overflow: hidden;
- font-family: 'Paperlogy', 'Malgun Gothic', sans-serif; font-size: 16px;
+ font-family: 'Paperlogy', 'Malgun Gothic', sans-serif; font-size: 22px;
  background-color: #0b1120;
  color: #ffffff;
  }
@@ -54,48 +54,53 @@
  ::-webkit-scrollbar { width: 6px; height: 6px; }
  ::-webkit-scrollbar-track { background: #1e293b; }
  ::-webkit-scrollbar-thumb { background: #475569; border-radius: 3px; }
- body.h-screen { height:100dvh; font-family:system-ui,"Malgun Gothic",sans-serif; }
- #sidebar { position:fixed; inset:0 auto 0 0; z-index:40; width:min(360px,90vw); height:100%; visibility:hidden; transform:translateX(-100%); }
+ body.h-screen { height:100dvh; font-family: 'Paperlogy', 'Malgun Gothic', sans-serif; font-size: 22px; }
+ #sidebar { position:fixed; inset:0 auto 0 0; z-index:40; width:min(420px,92vw); height:100%; visibility:hidden; transform:translateX(-100%); }
  #sidebar.is-open { visibility:visible; transform:none; }
  #sidebarOverlay:not(.hidden) { display:block; position:fixed; inset:0; z-index:30; background:#0009; }
  #sidebar >.overflow-y-auto { overflow-y:auto; min-height:0; }
  #sidebar select { max-width:100%; }
- #sidebar :is(label,select,p,button,.text-sm), #chatContainer summary { font-size:14px; }
- main .app-header { padding:12px clamp(14px,4vw,54px); flex-wrap:wrap; }
- .app-header h1 { font-size:clamp(18px,2.4vw,23px); font-weight:700; letter-spacing:-.035em; }
- .header-actions,.examples { display:flex; gap:8px; flex-wrap:wrap; }
- .header-actions button,.examples button { border:1px solid #46556b; border-radius:10px; min-height:44px; font-size:14px; padding:8px 12px; }
+ #sidebar :is(label,select,p,button,.text-sm,.text-base), #chatContainer summary { font-size:20px; }
+ main .app-header { padding:14px clamp(14px,4vw,54px); flex-wrap:wrap; }
+ .app-header h1 { font-size:clamp(26px,3.2vw,34px); font-weight:700; letter-spacing:-.03em; }
+ .header-actions,.examples { display:flex; gap:10px; flex-wrap:wrap; }
+ .header-actions button,.examples button { border:1px solid #64748b; border-radius:12px; min-height:50px; font-size:20px; padding:10px 16px; }
  #chatContainer { min-height:0; padding:clamp(16px,4vw,42px); }
- #chatContainer >div,#chatForm,.welcome { max-width:48rem; margin-inline:auto; }
- .welcome { padding-top:clamp(28px,15vh,150px); }
- .welcome h2 { font-size:clamp(26px,5vw,38px); font-weight:700; letter-spacing:-.04em; margin-bottom:20px; }
- #chatContainer .prose,#chatContainer .justify-end >div,#userInput { font-size:clamp(16px,1.3vw,18px); line-height:1.75; overflow-wrap:anywhere; }
+ #chatContainer >div,#chatForm,.welcome { max-width:56rem; margin-inline:auto; }
+ .welcome { padding-top:clamp(24px,12vh,120px); }
+ .welcome h2 { font-size:clamp(34px,5.5vw,48px); font-weight:700; letter-spacing:-.04em; margin-bottom:24px; }
+ #chatContainer .prose,#chatContainer .justify-end >div,#userInput { font-size:clamp(22px,2vw,28px); line-height:1.7; overflow-wrap:anywhere; }
  #chatContainer .prose ol { list-style:decimal; }
- #chatForm { display:flex; gap:8px; }
- #userInput { flex:1; min-width:0; }
- #chatForm button { min-height:46px; font-size:16px; }
+ #chatForm { display:flex; gap:10px; }
+ #userInput { flex:1; min-width:0; font-size:22px; padding:12px 16px; }
+ #chatForm button { min-height:54px; font-size:22px; padding:10px 22px; }
  :focus-visible { outline:2px solid #7dd3fc; outline-offset:2px; }
- .mode-picker {padding:8px clamp(14px,4vw,54px);background:#0f172a;border-bottom:1px solid #334155;font-size:15px;}
- .mode-picker #engineModeSelect {width:auto;max-width:100%;margin-left:6px;font-size:16px;}
- #geminiAccess {margin:8px 0;} #geminiAccess[hidden]{display:none} #geminiKey{max-width:100%;font-size:16px} #geminiAccess small{display:block;margin-top:4px;color:#cbd5e1}
- .pdf-sources {display:grid;gap:4px;border-top:1px solid #334155;padding-top:12px;font-size:14px}
- .pdf-sources a {color:#7dd3fc;text-decoration:underline;overflow-wrap:anywhere;padding:6px 0}
- #pdfModalKoreanText {white-space:pre-line;font-size:16px;line-height:1.7}
+ .mode-picker {padding:10px clamp(14px,4vw,54px);background:#0f172a;border-bottom:1px solid #334155;font-size:20px;}
+ .mode-picker #engineModeSelect {width:auto;max-width:100%;margin-left:8px;font-size:20px;}
+ #geminiAccess {margin:10px 0;} #geminiAccess[hidden]{display:none} #geminiKey{max-width:100%;font-size:20px} #geminiAccess small{display:block;margin-top:6px;color:#e2e8f0;font-size:18px;}
+ .pdf-sources {display:grid;gap:6px;border-top:1px solid #334155;padding-top:14px;font-size:20px}
+ .pdf-sources a {color:#7dd3fc;text-decoration:underline;overflow-wrap:anywhere;padding:6px 0;font-size:20px}
+ #pdfModalKoreanText {white-space:pre-line;font-size:24px;line-height:1.75}
  /* Readability & Contrast */
  h1, h2, h3, h4, .app-header h1 {
  font-family: 'GmarketSans', 'Paperlogy', sans-serif;
  letter-spacing: -0.2px;
  }
- .app-header h1 { font-size: 22px; color: #ffffff; font-weight: 700; }
- .prose p, .prose li { font-size: 16px !important; line-height: 1.8 !important; color: #f8fafc !important; }
- .prose h3 { font-size: 19px !important; color: #7dd3fc !important; margin-top: 1rem; margin-bottom: 0.5rem; }
+ .app-header h1 { font-size: 32px; color: #ffffff; font-weight: 700; }
+ .prose p, .prose li { font-size: 24px !important; line-height: 1.75 !important; color: #ffffff !important; }
+ .prose h3 { font-size: 28px !important; color: #7dd3fc !important; margin-top: 1.1rem; margin-bottom: 0.6rem; }
  .prose strong { color: #fde047 !important; }
- .prose blockquote { color: #e2e8f0 !important; border-left: 3px solid #38bdf8; padding-left: 12px; font-size: 15px !important; }
- .pdf-sources { font-size: 15px !important; color: #e2e8f0 !important; }
- .pdf-sources a { color: #93c5fd !important; font-weight: 600; }
- #userInput { font-size: 16px !important; color: #ffffff !important; background-color: #0f172a !important; }
- #userInput::placeholder { color: #cbd5e1 !important; }
- #pdfModalKoreanText { font-size: 17px !important; line-height: 1.8 !important; color: #ffffff !important; }
+ .prose blockquote { color: #f1f5f9 !important; border-left: 4px solid #38bdf8; padding-left: 14px; font-size: 22px !important; }
+ .pdf-sources { font-size: 20px !important; color: #f1f5f9 !important; }
+ .pdf-sources a { color: #93c5fd !important; font-weight: 700; font-size: 20px !important; }
+ #userInput { font-size: 22px !important; color: #ffffff !important; background-color: #0f172a !important; }
+ #userInput::placeholder { color: #e2e8f0 !important; }
+ #pdfModalKoreanText { font-size: 24px !important; line-height: 1.75 !important; color: #ffffff !important; }
+ #quickActionBar button, .src-filter-pill, #tabBtnChat, #tabBtnChecklist { font-size: 19px !important; padding: 8px 14px !important; }
+ #quickActionBar span, .mode-picker label, .mode-picker span { font-size: 19px !important; }
+ #checklistTabSection, #checklistTabSection label, #checklistTabSection input, #checklistTabSection button { font-size: 20px !important; }
+ #checklistTabSection h2 { font-size: 28px !important; }
+ #checklistTabSection h3, #checklistTabSection h4 { font-size: 23px !important; }
 
  </style>
 </head>
