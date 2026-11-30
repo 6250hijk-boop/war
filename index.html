@@ -1490,6 +1490,16 @@
     }
 
     const enToKoTransCache = new Map();
+    async function translateEnglishSegment(seg) {
+      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(seg)}`;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const data = await res.json();
+      return Array.isArray(data?.[0])
+        ? data[0].map(item => (Array.isArray(item) ? item[0] : '')).join('').trim()
+        : '';
+    }
+
     async function translateEnglishToKoreanAsync(enText) {
       const src = String(enText || '').trim();
       if (!src) return '';
@@ -1498,13 +1508,25 @@
         return offlineSentenceTranslateFallback(src);
       }
       try {
-        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(src)}`;
-        const res = await fetch(url);
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const data = await res.json();
-        const translated = Array.isArray(data?.[0])
-          ? data[0].map(seg => (Array.isArray(seg) ? seg[0] : '')).join('').trim()
-          : '';
+        const MAX_SEG = 1200;
+        const segments = [];
+        let cursor = 0;
+        while (cursor < src.length) {
+          let end = Math.min(src.length, cursor + MAX_SEG);
+          if (end < src.length) {
+            const cut = Math.max(src.lastIndexOf('. ', end), src.lastIndexOf('\n', end));
+            if (cut > cursor + 300) end = cut + 1;
+          }
+          segments.push(src.slice(cursor, end).trim());
+          cursor = end;
+        }
+        const outParts = [];
+        for (const seg of segments) {
+          if (!seg) continue;
+          const t = await translateEnglishSegment(seg);
+          if (t) outParts.push(t);
+        }
+        const translated = outParts.join(' ').trim();
         if (translated) {
           enToKoTransCache.set(src, translated);
           return translated;
@@ -1579,29 +1601,58 @@
       const koBox = document.getElementById('pdfModalKoreanText');
       const statusEl = document.getElementById('pdfModalTransStatus');
       const p = pageNum || 1;
+      const version = pdfViewVersion;
 
-      // 1) 로컬 지식베이스(KB)에 사전 번역된 한국어 완역본이 있는지 먼저 확인 (오프라인 0.01초 즉시 표시)
+      // 1) 로컬 지식베이스(KB)에서 해당 페이지 청크 확인
       const matchedChunks = KB.filter(c => c.file_name === fileName && Number(c.page) === Number(p));
       if (matchedChunks.length > 0) {
-        statusEl.innerText = '저장된 발췌문 (검색어 하이라이트)';
-        const koParts = matchedChunks.map((c) => {
-          const koTxt = getChunkKoreanText(c);
-          const enTxt = getChunkEnglishText(c);
-          return `<div style="margin-bottom:14px;">` +
-            `<div style="font-weight:700;color:#7dd3fc;margin-bottom:6px;">${p}쪽 ${enTxt ? '한국어 참고 해석' : '본문'}</div>` +
-            `<div>${highlightMatchedTermsHtml(koTxt, lastHighlightTerms).replace(/\n/g, '<br>')}</div>` +
-            (enTxt ? `<div style="margin-top:14px;padding-top:12px;border-top:1px solid #334155;">` +
-              `<div style="font-weight:700;color:#fde047;margin-bottom:6px;">[영문 원문 (Original English)]</div>` +
-              `<div style="color:#e2e8f0;">${highlightMatchedTermsHtml(enTxt, lastHighlightTerms).replace(/\n/g, '<br>')}</div></div>` : '') +
+        const isEnglishDoc = matchedChunks.some(c => c.lang === 'en');
+        if (!isEnglishDoc) {
+          statusEl.innerText = '한국어 원문 (검색어 하이라이트)';
+          const koParts = matchedChunks.map((c) => {
+            const koTxt = getChunkKoreanText(c);
+            return `<div style="margin-bottom:14px;">` +
+              `<div style="font-weight:700;color:#7dd3fc;margin-bottom:6px;">${p}쪽 본문</div>` +
+              `<div>${highlightMatchedTermsHtml(koTxt, lastHighlightTerms).replace(/\n/g, '<br>')}</div>` +
+              `</div>`;
+          });
+          koBox.innerHTML = koParts.join('<hr style="border-color:#334155;margin:16px 0;">');
+          return;
+        }
+
+        const enFull = matchedChunks.map(c => getChunkEnglishText(c)).filter(Boolean).join('\n\n').trim();
+        const isOffline = offlineOnlyMode || (typeof navigator !== 'undefined' && navigator.onLine === false);
+        statusEl.innerText = isOffline ? '오프라인 단어 풀이 (영문 원문)' : '영문 원문 → 한국어 번역 중...';
+
+        const renderEnModal = (koTranslated) => {
+          koBox.innerHTML =
+            `<div style="margin-bottom:16px;">` +
+            `<div style="font-weight:700;color:#fde047;margin-bottom:6px;">${p}쪽 [영문 원문 (Original English)]</div>` +
+            `<div style="color:#e2e8f0;">${highlightMatchedTermsHtml(enFull, lastHighlightTerms).replace(/\n/g, '<br>')}</div>` +
+            `</div>` +
+            `<div style="padding-top:14px;border-top:1px solid #334155;">` +
+            `<div style="font-weight:700;color:#7dd3fc;margin-bottom:6px;">${p}쪽 [한국어 완역]</div>` +
+            `<div style="color:#f8fafc;">${koTranslated}</div>` +
             `</div>`;
-        });
-        koBox.innerHTML = koParts.join('<hr style="border-color:#334155;margin:16px 0;">');
+        };
+
+        if (isOffline) {
+          const offlineKo = offlineSentenceTranslateFallback(enFull);
+          renderEnModal(highlightMatchedTermsHtml(offlineKo, lastHighlightTerms).replace(/\n/g, '<br>'));
+          return;
+        }
+
+        renderEnModal('<span style="color:#94a3b8;">영문 전체를 자연스러운 한국어로 번역하고 있습니다...</span>');
+        const fullKo = await translateEnglishToKoreanAsync(enFull);
+        if (version !== pdfViewVersion) return;
+        statusEl.innerText = '영문 원문 + 한국어 완역 완료';
+        renderEnModal(highlightMatchedTermsHtml(fullKo || enFull, lastHighlightTerms).replace(/\n/g, '<br>'));
         return;
       }
 
-      // 2) KB에서 해당 페이지가 아직 없을 경우(예: 초대형 매뉴얼의 중간 페이지 이동 시) 자동으로 PDF에서 추출하여 번역 수행!
-      statusEl.innerText = '저장된 해석 없음';
-      koBox.innerText = '원본 PDF를 확인하거나 원문과 단어 풀이를 누르세요.';
+      // 2) KB에서 해당 페이지가 아직 없을 경우(예: 초대형 매뉴얼의 중간 페이지 이동 시)
+      statusEl.innerText = '저장된 발췌 없음';
+      koBox.innerText = '오른쪽 원본 PDF를 확인하거나 상단의 [이 페이지 원문·번역 불러오기] 버튼을 눌러 주세요.';
     }
 
     async function translateCurrentModalPageOnDemand() {
@@ -1609,36 +1660,55 @@
       const statusEl = document.getElementById('pdfModalTransStatus');
       if (!currentModalFile) return;
 
-      statusEl.innerText = '⏳ 페이지 텍스트 추출 및 번역 중...';
-      koBox.innerText = `⏳ [${currentModalFile} - ${currentModalPage}쪽] 원문을 추출하여 한국어로 번역하고 있습니다...`;
+      statusEl.innerText = '페이지 텍스트 추출 및 번역 중...';
+      koBox.innerText = `[${currentModalFile} - ${currentModalPage}쪽] 원문을 추출하여 한국어로 번역하고 있습니다...`;
 
       const version = ++pdfViewVersion;
-      // 먼저 KB에 있는 청크 확인
       const matched = KB.filter(c => c.file_name === currentModalFile && Number(c.page) === Number(currentModalPage));
-      let rawEn = matched.map(c => getChunkEnglishText(c) || getChunkKoreanText(c)).join('\n\n').trim();
+      let rawText = matched.map(c => c.lang === 'en' ? getChunkEnglishText(c) : getChunkKoreanText(c)).filter(Boolean).join('\n\n').trim();
 
       // KB에 없는 페이지면 pdf.js로 ./data/파일명.pdf 의 해당 페이지에서 직접 추출
-      if (!rawEn && window.pdfjsLib) {
+      if (!rawText && window.pdfjsLib) {
         try {
           const pdfUrl = uploadedPdfBlobUrls[currentModalFile] || `./data/${encodeURIComponent(currentModalFile)}`;
           const pdf = await window.pdfjsLib.getDocument(pdfUrl).promise;
           if (currentModalPage >= 1 && currentModalPage <= pdf.numPages) {
             const page = await pdf.getPage(currentModalPage);
             const tc = await page.getTextContent();
-            rawEn = tc.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
+            rawText = tc.items.map(i => i.str).join(' ').replace(/\s+/g, ' ').trim();
           }
         } catch (_) { }
       }
 
       if (version !== pdfViewVersion) return;
-      if (!rawEn) {
+      if (!rawText) {
         statusEl.innerText = '이미지 페이지';
         koBox.innerText = '이 페이지는 텍스트가 없는 표지/그림 페이지이거나 스캔 이미지입니다. 오른쪽 원본 PDF 뷰어를 참고해 주세요.';
         return;
       }
 
-      statusEl.innerText = '오프라인 단어 풀이';
-      koBox.innerText = '주요 단어 풀이\n' + offlineSentenceTranslateFallback(rawEn) + '\n\n원문\n' + rawEn;
+      const koChars = (rawText.match(/[가-힣]/g) || []).length;
+      const enChars = (rawText.match(/[A-Za-z]/g) || []).length;
+      if (koChars >= enChars) {
+        statusEl.innerText = '한국어 원문';
+        koBox.innerHTML = `<div style="font-weight:700;color:#7dd3fc;margin-bottom:6px;">${currentModalPage}쪽 본문</div>` +
+          `<div>${highlightMatchedTermsHtml(rawText, lastHighlightTerms).replace(/\n/g, '<br>')}</div>`;
+        return;
+      }
+
+      const fullKo = await translateEnglishToKoreanAsync(rawText);
+      if (version !== pdfViewVersion) return;
+      const isOffline = offlineOnlyMode || (typeof navigator !== 'undefined' && navigator.onLine === false);
+      statusEl.innerText = isOffline ? '오프라인 단어 풀이' : '영문 원문 + 한국어 완역 완료';
+      koBox.innerHTML =
+        `<div style="margin-bottom:16px;">` +
+        `<div style="font-weight:700;color:#fde047;margin-bottom:6px;">${currentModalPage}쪽 [영문 원문 (Original English)]</div>` +
+        `<div style="color:#e2e8f0;">${highlightMatchedTermsHtml(rawText, lastHighlightTerms).replace(/\n/g, '<br>')}</div>` +
+        `</div>` +
+        `<div style="padding-top:14px;border-top:1px solid #334155;">` +
+        `<div style="font-weight:700;color:#7dd3fc;margin-bottom:6px;">${currentModalPage}쪽 [한국어 완역]</div>` +
+        `<div style="color:#f8fafc;">${highlightMatchedTermsHtml(fullKo || rawText, lastHighlightTerms).replace(/\n/g, '<br>')}</div>` +
+        `</div>`;
     }
 
     let pdfViewVersion = 0;
