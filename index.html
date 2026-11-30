@@ -448,6 +448,42 @@
  '72시간': ['72-hour', '72 hours', 'first 72 hours'],
  '폭격': ['bombing', 'explosion', 'air raid', 'blast'],
  '폭발': ['explosion', 'bombing', 'blast', 'detonation'],
+ '비상물품': ['emergency supply', 'supply list', 'kit', 'supplies'],
+ '생존배낭': ['emergency supply', 'survival kit', 'go-bag', 'kit'],
+ '배낭': ['kit', 'supply', 'emergency supply'],
+ '비상식량': ['food', 'emergency supply', 'water', 'rations'],
+ '식량': ['food', 'water', 'rations', 'supply'],
+ '식수': ['water', 'safe water', 'boil', 'bleach', 'purification'],
+ '정수': ['water', 'boil', 'bleach', 'filter', 'purification'],
+ '물': ['water', 'boil', 'bleach', 'gallon'],
+ '정전': ['power outage', 'blackout', 'generator', 'flashlight'],
+ '단수': ['water', 'power outage', 'sanitation'],
+ '응급': ['first aid', 'medical', 'bleeding', 'wound', 'emergency'],
+ '출혈': ['bleeding', 'hemorrhage', 'direct pressure', 'tourniquet'],
+ '지혈': ['tourniquet', 'direct pressure', 'bleeding', 'pressure dressing'],
+ '화상': ['burn', 'burns', 'first aid'],
+ '골절': ['fracture', 'splint', 'first aid'],
+ '쇼크': ['shock', 'first aid', 'casualty'],
+ '저체온': ['hypothermia', 'cold', 'shelter', 'warmth'],
+ '동상': ['frostbite', 'cold', 'hypothermia'],
+ '매듭': ['knot', 'knots', 'bowline', 'hitch', 'square knot', 'rope'],
+ '로프': ['rope', 'knot', 'knots', 'bowline'],
+ '불': ['fire', 'tinder', 'kindling', 'fuel'],
+ '은신처': ['shelter', 'lean-to', 'debris hut', 'basement'],
+ '방향': ['direction', 'shadow-tip', 'compass', 'north'],
+ '신호': ['signal', 'signaling', 'rescue', 'whistle'],
+ '식물': ['edible', 'plants', 'poisonous', 'edibility'],
+ '독초': ['poisonous', 'edible', 'plants'],
+ '고령자': ['older adults', 'senior', 'elderly'],
+ '노인': ['older adults', 'senior', 'elderly'],
+ '돌봄': ['caregivers', 'caregiver', 'support'],
+ '반려동물': ['pets', 'pet', 'animal'],
+ '문서': ['documents', 'critical documents', 'safeguard'],
+ '서류': ['documents', 'critical documents', 'safeguard'],
+ '통근': ['commuter', 'workplace', 'travel'],
+ '연락': ['communication', 'family communication', 'plan'],
+ '통신': ['communication', 'alerts', 'warnings', 'radio'],
+ '준비': ['prepare', 'preparedness', '12 ways', 'are you ready']
  '공습': ['air raid', 'attack', 'warning', 'siren', 'shelter'],
  '경보': ['alert', 'warning', 'siren', 'WEA', 'EAS'],
  '사이렌': ['siren', 'warning signal', 'alert'],
@@ -762,16 +798,35 @@
  .split(/\s+/)
  .filter(t =>t.length >= 2);
 
+ const enSubTokens = [...new Set(
+   bilingualInfo.enKws
+     .join(' ')
+     .toLowerCase()
+     .replace(/[^a-z0-9-]+/g, ' ')
+     .split(/\s+/)
+     .filter(t => t.length >= 3)
+ )];
+
  const scored = pool.map(chunk =>{
- const textLower = chunk.content.toLowerCase();
+ const textLower = (chunk.content || '').toLowerCase();
+ const fileLower = (chunk.file_name || '').toLowerCase();
  let score = 0;
  for (const tok of allTerms) {
  if (textLower.includes(tok)) {
  score += (tok.length >= 3 ? 4.5 : 1.8);
  }
+ if (fileLower.includes(tok)) score += 5.0;
  }
  for (const enP of bilingualInfo.enKws) {
- if (enP.length >= 4 && textLower.includes(enP.toLowerCase())) score += 6.0;
+ const ep = enP.toLowerCase();
+ if (ep.length >= 3 && textLower.includes(ep)) score += (chunk.lang === 'en' ? 11.0 : 6.0);
+ if (ep.length >= 3 && fileLower.includes(ep)) score += 7.0;
+ }
+ if (chunk.lang === 'en') {
+   for (const et of enSubTokens) {
+     if (textLower.includes(et)) score += 3.5;
+     if (fileLower.includes(et)) score += 4.5;
+   }
  }
  for (const koP of bilingualInfo.koKws) {
  if (koP.length >= 2 && textLower.includes(koP.toLowerCase())) score += 6.0;
@@ -781,24 +836,39 @@
 
  if (mode !== 'mmr') return scored.slice(0, topK).map(s =>s.chunk);
 
- const candidates = scored.slice(0, Math.max(20, topK * 5));
- const selected = [];
- while (selected.length < topK && candidates.length >0) {
- let bestIdx = 0;
- let bestMmr = -Infinity;
- for (let i = 0; i < candidates.length; i++) {
- const cand = candidates[i];
- let penalty = 0;
- for (const sel of selected) {
- if (sel.file_name === cand.chunk.file_name && sel.page === cand.chunk.page) penalty = Math.max(penalty, 8.0);
- else if (sel.file_name === cand.chunk.file_name && Math.abs(sel.page - cand.chunk.page) <= 2) penalty = Math.max(penalty, 3.5);
+ const pickMmr = (list, limit, initialSelected = []) => {
+   const candPool = list.slice(0, Math.max(20, limit * 6));
+   const picked = [...initialSelected];
+   while (picked.length < limit && candPool.length > 0) {
+     let bestIdx = 0;
+     let bestMmr = -Infinity;
+     for (let i = 0; i < candPool.length; i++) {
+       const cand = candPool[i];
+       let penalty = 0;
+       for (const sel of picked) {
+         if (sel.file_name === cand.chunk.file_name && sel.page === cand.chunk.page) penalty = Math.max(penalty, 8.0);
+         else if (sel.file_name === cand.chunk.file_name && Math.abs(sel.page - cand.chunk.page) <= 2) penalty = Math.max(penalty, 3.5);
+       }
+       const mmr = cand.score - penalty;
+       if (mmr > bestMmr) { bestMmr = mmr; bestIdx = i; }
+     }
+     picked.push(candPool.splice(bestIdx, 1)[0].chunk);
+   }
+   return picked;
+ };
+
+ // 전체(ALL) 검색 시 영어 PDF가 한국어 PDF에 밀리지 않도록 최소 1~2개를 균형 배정
+ if (activePdfFilter === 'ALL') {
+   const enScored = scored.filter(s => s.chunk.lang === 'en');
+   if (enScored.length > 0 && topK >= 2) {
+     const enQuota = Math.min(enScored.length, Math.max(1, Math.floor(topK / 2)));
+     const enPicked = pickMmr(enScored, enQuota, []);
+     const remainingScored = scored.filter(s => !enPicked.includes(s.chunk));
+     return pickMmr(remainingScored, topK, enPicked);
+   }
  }
- const mmr = cand.score - penalty;
- if (mmr >bestMmr) { bestMmr = mmr; bestIdx = i; }
- }
- selected.push(candidates.splice(bestIdx, 1)[0].chunk);
- }
- return selected;
+
+ return pickMmr(scored, topK, []);
  }
 
  function synthesizeKoreanAnswerJS(userQuery, retrievedDocs, bilingualInfo) {
