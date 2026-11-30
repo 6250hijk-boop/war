@@ -1444,12 +1444,73 @@
       if (chunk.en_text && chunk.en_text.trim()) return chunk.en_text.trim();
       const raw = chunk.content || '';
       if (raw.includes('[ 영문 원문 (Original English)]')) {
-        return raw.split('[ 영문 원문 (Original English)]')[1].trim();
+        const tail = raw.split('[ 영문 원문 (Original English)]')[1].trim();
+        if (tail.length >= 40) return tail;
       }
       if (raw.includes('[영문 원문 (Original English)]')) {
-        return raw.split('[영문 원문 (Original English)]')[1].trim();
+        const tail = raw.split('[영문 원문 (Original English)]')[1].trim();
+        if (tail.length >= 40) return tail;
+      }
+      if (chunk.lang === 'en') {
+        let cleaned = raw
+          .replace(/^\[[^\]]*\]\s*/, '')
+          .replace(/\[ ?영문 원문 \(Original English\)\][\s\S]*$/, '');
+        const bodyMatch = cleaned.split(/\*\*\[(?:영문-한글 병기 본문|본문)\]\*\*\s*/);
+        if (bodyMatch.length > 1) {
+          cleaned = bodyMatch[bodyMatch.length - 1];
+        }
+        cleaned = cleaned
+          .replace(/[가-힣·/\s]{1,20}\(([A-Za-z][A-Za-z0-9\s-]{1,40})\)/g, ' $1')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return cleaned;
       }
       return '';
+    }
+
+    function extractFocusedSnippet(text, terms, maxLen = 400) {
+      const clean = String(text || '').trim();
+      if (clean.length <= maxLen) return clean;
+      const lower = clean.toLowerCase();
+      let firstIdx = -1;
+      for (const t of (terms || [])) {
+        const kw = String(t || '').trim().toLowerCase();
+        if (kw.length < 2) continue;
+        const idx = lower.indexOf(kw);
+        if (idx !== -1 && (firstIdx === -1 || idx < firstIdx)) {
+          firstIdx = idx;
+        }
+      }
+      if (firstIdx === -1 || firstIdx < maxLen * 0.6) {
+        return clean.slice(0, maxLen) + '...';
+      }
+      const start = Math.max(0, firstIdx - Math.floor(maxLen * 0.35));
+      const end = Math.min(clean.length, start + maxLen);
+      return (start > 0 ? '...' : '') + clean.slice(start, end) + (end < clean.length ? '...' : '');
+    }
+
+    const enToKoTransCache = new Map();
+    async function translateEnglishToKoreanAsync(enText) {
+      const src = String(enText || '').trim();
+      if (!src) return '';
+      if (enToKoTransCache.has(src)) return enToKoTransCache.get(src);
+      if (offlineOnlyMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+        return offlineSentenceTranslateFallback(src);
+      }
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(src)}`;
+        const res = await fetch(url);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const data = await res.json();
+        const translated = Array.isArray(data?.[0])
+          ? data[0].map(seg => (Array.isArray(seg) ? seg[0] : '')).join('').trim()
+          : '';
+        if (translated) {
+          enToKoTransCache.set(src, translated);
+          return translated;
+        }
+      } catch (_) { }
+      return offlineSentenceTranslateFallback(src);
     }
 
     function getPdfPageUrl(fileName, pageNum) {
@@ -1734,28 +1795,49 @@
             row.appendChild(topBar);
 
             const hlTerms = meta.highlightTerms || lastHighlightTerms;
-            let koSnippet = getChunkKoreanText(source);
-            const enRaw = getChunkEnglishText(source);
-            if (!koSnippet && source.lang === 'en') {
-              const fallbackSrc = enRaw || source.content || '';
-              if (fallbackSrc) koSnippet = offlineSentenceTranslateFallback(fallbackSrc);
-            }
-            if (koSnippet) {
-              const transBox = document.createElement('div');
-              transBox.className = 'text-base text-slate-100 leading-relaxed bg-slate-900/90 p-3 rounded-lg border-l-4 border-sky-400 space-y-1';
-              const cleanSnippet = koSnippet.replace(/^\[.*?\]\s*/, '').trim();
-              const shortKo = cleanSnippet.length > 360 ? cleanSnippet.slice(0, 360) + '...' : cleanSnippet;
-              transBox.innerHTML = `<div class="text-sm font-bold text-sky-300 mb-1">${source.lang === 'en' ? '[한국어 번역]' : '[PDF 본문 발췌]'}</div>` +
-                `<div>${highlightMatchedTermsHtml(shortKo, hlTerms).replace(/\n/g, '<br>')}</div>`;
-              row.appendChild(transBox);
-            }
-            if (source.lang === 'en' && enRaw) {
-              const enBox = document.createElement('div');
-              enBox.className = 'text-base text-slate-200 leading-relaxed bg-slate-900/70 p-3 rounded-lg border-l-4 border-amber-400 space-y-1';
-              const shortEn = enRaw.length > 360 ? enRaw.slice(0, 360) + '...' : enRaw;
-              enBox.innerHTML = `<div class="text-sm font-bold text-amber-300 mb-1">[영문 원문 (Original English)]</div>` +
-                `<div>${highlightMatchedTermsHtml(shortEn, hlTerms).replace(/\n/g, '<br>')}</div>`;
-              row.appendChild(enBox);
+            if (source.lang === 'en') {
+              const enRaw = getChunkEnglishText(source);
+              if (enRaw) {
+                const shortEn = extractFocusedSnippet(enRaw, hlTerms, 400);
+                // 위 칸: 영어 원문 발췌 + 검색어 하이라이트
+                const enBox = document.createElement('div');
+                enBox.className = 'text-base text-slate-100 leading-relaxed bg-slate-900/90 p-3 rounded-lg border-l-4 border-amber-400 space-y-1';
+                enBox.innerHTML = `<div class="text-sm font-bold text-amber-300 mb-1">[영문 원문 (Original English)]</div>` +
+                  `<div>${highlightMatchedTermsHtml(shortEn, hlTerms).replace(/\n/g, '<br>')}</div>`;
+                row.appendChild(enBox);
+
+                // 아래 칸: 영어 원문 -> 한국어 번역
+                const transBox = document.createElement('div');
+                transBox.className = 'text-base text-slate-100 leading-relaxed bg-slate-900/75 p-3 rounded-lg border-l-4 border-sky-400 space-y-1';
+                const transTitle = document.createElement('div');
+                transTitle.className = 'text-sm font-bold text-sky-300 mb-1';
+                transTitle.textContent = '[한국어 번역]';
+                const transBody = document.createElement('div');
+                if (offlineOnlyMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+                  const offlineKo = offlineSentenceTranslateFallback(shortEn);
+                  transBody.innerHTML = highlightMatchedTermsHtml(offlineKo, hlTerms).replace(/\n/g, '<br>');
+                } else {
+                  transBody.textContent = '한글로 번역 중...';
+                  translateEnglishToKoreanAsync(shortEn).then(koTranslated => {
+                    transBody.innerHTML = highlightMatchedTermsHtml(koTranslated || shortEn, hlTerms).replace(/\n/g, '<br>');
+                  });
+                }
+                transBox.appendChild(transTitle);
+                transBox.appendChild(transBody);
+                row.appendChild(transBox);
+              }
+            } else {
+              // 한글 문서는 번역하지 않고 원문 발췌만 표시
+              const koSnippet = getChunkKoreanText(source);
+              if (koSnippet) {
+                const koBox = document.createElement('div');
+                koBox.className = 'text-base text-slate-100 leading-relaxed bg-slate-900/90 p-3 rounded-lg border-l-4 border-sky-400 space-y-1';
+                const cleanSnippet = koSnippet.replace(/^\[.*?\]\s*/, '').trim();
+                const shortKo = extractFocusedSnippet(cleanSnippet, hlTerms, 400);
+                koBox.innerHTML = `<div class="text-sm font-bold text-sky-300 mb-1">[PDF 본문 발췌]</div>` +
+                  `<div>${highlightMatchedTermsHtml(shortKo, hlTerms).replace(/\n/g, '<br>')}</div>`;
+                row.appendChild(koBox);
+              }
             }
             refs.appendChild(row);
           }
