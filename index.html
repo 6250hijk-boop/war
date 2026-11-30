@@ -1491,31 +1491,73 @@
 
     const enToKoTransCache = new Map();
     async function translateEnglishSegment(seg) {
-      const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(seg)}`;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      const data = await res.json();
-      return Array.isArray(data?.[0])
-        ? data[0].map(item => (Array.isArray(item) ? item[0] : '')).join('').trim()
-        : '';
+      const cleanSeg = String(seg || '').replace(/\s+/g, ' ').trim();
+      if (!cleanSeg) return '';
+
+      // 1) Google Translate 실시간 엔드포인트
+      try {
+        const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=ko&dt=t&q=${encodeURIComponent(cleanSeg)}`;
+        const res = await fetch(url);
+        if (res.ok) {
+          const data = await res.json();
+          const out = Array.isArray(data?.[0])
+            ? data[0].map(item => (Array.isArray(item) ? item[0] : '')).join('').trim()
+            : '';
+          if (out && /[가-힣]/.test(out)) return out;
+        }
+      } catch (_) { }
+
+      // 2) MyMemory 무료 실시간 번역 API 폴백 (최대 480자 단위)
+      try {
+        const parts = [];
+        for (let i = 0; i < cleanSeg.length; i += 450) {
+          const piece = cleanSeg.slice(i, i + 450).trim();
+          if (!piece) continue;
+          const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(piece)}&langpair=en|ko`;
+          const res = await fetch(url);
+          if (res.ok) {
+            const data = await res.json();
+            const out = (data?.responseData?.translatedText || '').trim();
+            if (out && /[가-힣]/.test(out)) parts.push(out);
+          }
+        }
+        if (parts.length > 0) return parts.join(' ').trim();
+      } catch (_) { }
+
+      // 3) 사용자가 입력한 Gemini API 키가 있으면 Gemini로 실시간 번역 폴백
+      try {
+        const gKey = (document.getElementById('geminiKey')?.value || document.getElementById('apiKeyInput')?.value || '').trim();
+        if (gKey && !gKey.startsWith('sk-')) {
+          const out = await callExternalLLM(
+            gKey,
+            'gemini-2.5-flash-lite',
+            'You are a professional English-to-Korean translator. Translate the given English emergency manual excerpt into clear, natural Korean only. Do not add commentary.',
+            cleanSeg,
+            true
+          );
+          if (out && /[가-힣]/.test(out)) return out.trim();
+        }
+      } catch (_) { }
+
+      return '';
     }
 
     async function translateEnglishToKoreanAsync(enText) {
-      const src = String(enText || '').trim();
+      const src = String(enText || '').replace(/\s+/g, ' ').trim();
       if (!src) return '';
       if (enToKoTransCache.has(src)) return enToKoTransCache.get(src);
       if (offlineOnlyMode || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
         return offlineSentenceTranslateFallback(src);
       }
       try {
-        const MAX_SEG = 1200;
+        const MAX_SEG = 900;
         const segments = [];
         let cursor = 0;
         while (cursor < src.length) {
           let end = Math.min(src.length, cursor + MAX_SEG);
           if (end < src.length) {
             const cut = Math.max(src.lastIndexOf('. ', end), src.lastIndexOf('\n', end));
-            if (cut > cursor + 300) end = cut + 1;
+            if (cut > cursor + 250) end = cut + 1;
           }
           segments.push(src.slice(cursor, end).trim());
           cursor = end;
@@ -1527,7 +1569,7 @@
           if (t) outParts.push(t);
         }
         const translated = outParts.join(' ').trim();
-        if (translated) {
+        if (translated && /[가-힣]/.test(translated)) {
           enToKoTransCache.set(src, translated);
           return translated;
         }

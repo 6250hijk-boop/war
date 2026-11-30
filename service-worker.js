@@ -1,4 +1,4 @@
-const CACHE_NAME = 'war-survival-chatbot-offline-v3';
+const CACHE_NAME = 'war-survival-chatbot-offline-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -24,6 +24,11 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
+  try {
+    if (new URL(event.request.url).origin !== self.location.origin) return;
+  } catch (_) {
+    return;
+  }
   const reqUrl = event.request.url.split('#')[0];
 
   // PDF 파일은 용량이 크므로 캐시 우선(Cache-First)으로 오프라인 열람 속도 확보
