@@ -809,6 +809,15 @@
     </section>
   </main>
 
+  <script>
+    const KB = (window.WAR_KB || []).slice();
+    let activePdfFilter = 'ALL';
+    let chatHistory = [];
+
+    if (window.pdfjsLib) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+    }
+
  // 오프라인 한↔영 대역 사전
  const KO_TO_EN_DICT = {
  '지진': ['earthquake'],
@@ -904,62 +913,6 @@
     if (window.pdfjsLib) {
       window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
     }
-
-    // 오프라인 한↔영 대역 사전
-    const KO_TO_EN_DICT = {
-      '지진': ['earthquake'],
-      '여진': ['aftershock', 'earthquake'],
-      '핵': ['nuclear', 'detonation', 'blast', 'fallout'],
-      '핵폭발': ['nuclear detonation', 'blast', 'fallout', 'radiation', '72-hour', 'shelter'],
-      '방사능': ['radiation', 'radioactive', 'fallout', 'contamination'],
-      '낙진': ['fallout', 'radioactive fallout', 'radiation', 'decontamination'],
-      '72시간': ['72-hour', '72 hours', 'first 72 hours'],
-      '폭격': ['bombing', 'explosion', 'air raid', 'blast'],
-      '폭발': ['explosion', 'bombing', 'blast', 'detonation'],
-      '공습': ['air raid', 'attack', 'warning', 'siren', 'shelter'],
-      '경보': ['alert', 'warning', 'siren', 'WEA', 'EAS'],
-      '사이렌': ['siren', 'warning signal', 'alert'],
-      '대피': ['evacuate', 'shelter', 'get inside', 'stay inside'],
-      '대피소': ['shelter', 'fallout shelter', 'basement', 'underground'],
-      '화생방': ['CBRN', 'NBC', 'chemical', 'biological', 'radiological', 'gas mask'],
-      '화학': ['chemical', 'chemical emergency', 'nerve agent', 'toxic gas'],
-      '독가스': ['toxic gas', 'poison gas', 'chemical agent', 'upwind'],
-      '방독면': ['gas mask', 'protective mask', 'respirator'],
-      '제독': ['decontamination', 'remove outer clothing', 'soap and water'],
-      '생존배낭': ['emergency supply', 'go bag', 'emergency kit', '72-hour kit'],
-      '비상물품': ['emergency supply list', 'kit', 'supplies', 'food', 'water'],
-      '비상식량': ['emergency food', 'non-perishable food', 'ration', 'water'],
-      '물': ['water', 'drinking water', 'make water safe', 'purification', 'boil', 'bleach'],
-      '식수': ['drinking water', 'safe water', 'water purification', 'boil', 'bleach'],
-      '정수': ['water purification', 'make water safe', 'boiling', 'disinfection', 'filtration'],
-      '소독': ['disinfection', 'sanitize', 'bleach', 'chlorine', 'boil'],
-      '락스': ['bleach', 'household bleach', 'drops per gallon', 'unscented'],
-      '은신처': ['shelter', 'bivouac', 'lean-to', 'poncho shelter', 'debris hut'],
-      '셸터': ['shelter', 'poncho', 'lean-to', 'bivouac'],
-      '불': ['fire', 'fire craft', 'tinder', 'kindling', 'fuel'],
-      '부싯깃': ['tinder', 'kindling', 'fuel', 'spark'],
-      '식용식물': ['edible plants', 'universal edibility test'],
-      '방향': ['navigation', 'direction', 'compass', 'shadow-tip', 'north star'],
-      '신호': ['signaling', 'signal mirror', 'smoke', 'ground-to-air'],
-      '응급처치': ['first aid', 'lifesaving', 'airway', 'bleeding', 'shock'],
-      '출혈': ['bleeding', 'hemorrhage', 'direct pressure', 'pressure dressing', 'tourniquet'],
-      '지혈': ['stop bleeding', 'control bleeding', 'direct pressure', 'elevation', 'pressure point', 'tourniquet'],
-      '지혈대': ['tourniquet', 'arterial bleeding', 'amputation'],
-      '토니켓': ['tourniquet', 'bleeding'],
-      '기도': ['airway', 'open the airway', 'head-tilt', 'chin-lift', 'jaw-thrust'],
-      '쇼크': ['shock', 'elevate legs', 'keep warm'],
-      '골절': ['fracture', 'splint', 'broken bone', 'immobilize'],
-      '부목': ['splint', 'immobilize', 'fracture'],
-      '화상': ['burn', 'thermal burn', 'chemical burn', 'dressing'],
-      '저체온증': ['hypothermia', 'cold injury', 'frostbite'],
-      '위생': ['hygiene', 'sanitation', 'handwashing', 'preventing illness'],
-      '매듭': ['knot', 'knots', 'rope', 'hitch', 'bend', 'bowline', 'clove hitch'],
-      '로프': ['rope', 'knot', 'bowline', 'clove hitch', 'square knot', 'figure eight'],
-      '보우라인': ['bowline', 'rescue loop', 'fixed loop'],
-      '클로브히치': ['clove hitch', 'post', 'lashing'],
-      '사각매듭': ['square knot', 'reef knot'],
-      '팔자매듭': ['figure eight', 'figure-of-eight', 'stopper knot']
-    };
 
     const EN_TO_KO_PHRASES = [
       ['get inside, stay inside, stay tuned', '즉시 실내 대피(Get Inside) → 실내 대기(Stay Inside) → 재난방송 청취(Stay Tuned)'],
@@ -1213,6 +1166,23 @@
       handleChatSubmit(new Event('submit'));
     }
 
+    function retrieveBilingualChunksJS(bilingualInfo, topK = 4, mode = 'mmr') {
+      let pool = KB;
+      if (offlineOnlyMode) {
+        pool = pool.filter(c => !String(c.file_name || '').startsWith('survivalism.kr') && !c.source_url);
+      }
+      if (activePdfFilter === 'KO_ONLY') pool = pool.filter(c => c.lang === 'ko' && !String(c.file_name || '').startsWith('survivalism.kr'));
+      else if (activePdfFilter === 'EN_ONLY') pool = pool.filter(c => c.lang === 'en');
+      else if (activePdfFilter === 'WEB_ONLY') pool = offlineOnlyMode ? [] : pool.filter(c => String(c.file_name || '').startsWith('survivalism.kr') || !!c.source_url);
+      else if (activePdfFilter !== 'ALL') pool = pool.filter(c => c.file_name === activePdfFilter);
+      if (pool.length === 0) return [];
+
+      const allTerms = bilingualInfo.searchQuery
+        .toLowerCase()
+        .replace(/[^\w가-힣]+/g, ' ')
+        .split(/\s+/)
+        .filter(t => t.length >= 2);
+
  const enSubTokens = [...new Set(
    bilingualInfo.enKws
      .join(' ')
@@ -1249,12 +1219,6 @@
  return { chunk, score };
  }).filter(result =>result.score >0).sort((a, b) =>b.score - a.score);
 
-      const allTerms = bilingualInfo.searchQuery
-        .toLowerCase()
-        .replace(/[^\w가-힣]+/g, ' ')
-        .split(/\s+/)
-        .filter(t => t.length >= 2);
-
  const pickMmr = (list, limit, initialSelected = []) => {
    const candPool = list.slice(0, Math.max(20, limit * 6));
    const picked = [...initialSelected];
@@ -1289,28 +1253,6 @@
 
  return pickMmr(scored, topK, []);
  }
-
-      if (mode !== 'mmr') return scored.slice(0, topK).map(s => s.chunk);
-
-      const candidates = scored.slice(0, Math.max(20, topK * 5));
-      const selected = [];
-      while (selected.length < topK && candidates.length > 0) {
-        let bestIdx = 0;
-        let bestMmr = -Infinity;
-        for (let i = 0; i < candidates.length; i++) {
-          const cand = candidates[i];
-          let penalty = 0;
-          for (const sel of selected) {
-            if (sel.file_name === cand.chunk.file_name && sel.page === cand.chunk.page) penalty = Math.max(penalty, 8.0);
-            else if (sel.file_name === cand.chunk.file_name && Math.abs(sel.page - cand.chunk.page) <= 2) penalty = Math.max(penalty, 3.5);
-          }
-          const mmr = cand.score - penalty;
-          if (mmr > bestMmr) { bestMmr = mmr; bestIdx = i; }
-        }
-        selected.push(candidates.splice(bestIdx, 1)[0].chunk);
-      }
-      return selected;
-    }
 
     function synthesizeKoreanAnswerJS(userQuery, retrievedDocs, bilingualInfo) {
       const searchContext = `${userQuery} ${bilingualInfo.koKws.join(' ')} ${bilingualInfo.enKws.join(' ')}`.toLowerCase();
@@ -1671,7 +1613,6 @@
     async function precacheAllPdfsAndInstallApp() {
       const progressEl = document.getElementById('precacheProgressText');
       progressEl.classList.remove('hidden');
-      const uniqueFiles = [...new Set(KB.map(c => c.file_name).filter(Boolean))];
       const uniqueFiles = [...new Set(KB.map(c => c.file_name).filter(f => f && f.toLowerCase().endsWith('.pdf')))];
       const coreAssets = ['./', './index.html', './fonts.css', './knowledge_base.js', './manifest.json'];
 
@@ -1687,7 +1628,6 @@
           let done = 0;
           for (const fname of uniqueFiles) {
             done++;
-            progressEl.innerText = `⏳ 오프라인 PDF 저장 중 (${done}/${uniqueFiles.length}): ${fname}`;
             progressEl.innerText = `오프라인 PDF 저장 중 (${done}/${uniqueFiles.length}): ${fname}`;
             const pdfUrl = `./data/${encodeURIComponent(fname)}`;
             try {
@@ -1695,12 +1635,10 @@
               if (resp.ok) await cache.put(pdfUrl, resp);
             } catch (_) { }
           }
-          progressEl.innerText = ` 전체 ${uniqueFiles.length}종 원본 PDF 오프라인 저장이 완료되었습니다!`;
           progressEl.innerText = `전체 ${uniqueFiles.length}종 원본 PDF 오프라인 저장이 완료되었습니다! 아래 [오프라인 모드 켜기]를 누르면 인터넷 없이 PDF에서만 검색합니다.`;
           const modalOffBtn = document.getElementById('modalOfflineModeBtn');
           if (modalOffBtn) modalOffBtn.classList.add('ring-2', 'ring-amber-300');
         } catch (e) {
-          progressEl.innerText = ` 캐시 저장 중 오류: ${e.message}`;
           progressEl.innerText = `캐시 저장 중 오류: ${e.message}`;
         }
       }
