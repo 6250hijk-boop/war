@@ -816,7 +816,7 @@
  const langTag = doc.lang === 'en' ? ' 영문→ 한국어 완역' : ' 한국어 매뉴얼';
  srcList.push(`${doc.file_name} (${doc.page}쪽 · ${langTag})`);
  const koPart = getChunkKoreanText(doc);
- const lines = koPart.split(/\n|(?<=\.)\s+/).map(l =>l.trim()).filter(l =>l.length >8 && !l.startsWith('[') && !l.startsWith('') && !l.startsWith(''));
+ const lines = koPart.split(/\n|(?<=\.)\s+/).map(l =>l.trim()).filter(l =>l.length >8 && !l.startsWith('['));
  for (const l of lines.slice(0, 2)) {
  points.push(`- **[${doc.file_name} ${doc.page}쪽]** ${l.slice(0, 260)}`);
  }
@@ -835,8 +835,8 @@
  // 답변 텍스트를 [간단 핵심 답변]과 [자세히 보기 상세 내용]으로 자동 분리
  function splitBriefAndDetail(markdownText) {
  const text = (markdownText || '').trim();
- // 두 번째 '### ' 헤더(, , , 등)가 나오는 지점을 기준으로 분리
- const detailHeaderRegex = /\n+(?=###\s*(?:||||2\.|원리|상세|단계별|매뉴얼|관련))/;
+ // 두 번째 '### ' 헤더가 나오는 지점을 기준으로 분리
+ const detailHeaderRegex = /\n+(?=###\s*(?:2\.|원리|상세|단계별|매뉴얼|핵심 주의사항|관련))/;
  const match = text.match(detailHeaderRegex);
  if (match && match.index >0) {
  return {
@@ -1202,25 +1202,41 @@
  const url = getPdfPageUrl(source.file_name, source.page);
  if (seen.has(url)) continue;
  seen.add(url);
- const row = document.createElement('div');
- row.className = 'flex items-center justify-between gap-2 flex-wrap';
- const link = document.createElement('a');
- link.href = url;
- link.textContent = ` ${source.file_name} · ${source.page}쪽 바로 열기` + (source.lang === 'en' ? ' · 한국어 해석' : '');
- link.onclick = event =>{
- if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
- event.preventDefault();
- openPdfAtPage(source.file_name, source.page);
- };
- const extLink = document.createElement('a');
- extLink.href = url;
- extLink.target = '_blank';
- extLink.rel = 'noopener noreferrer';
- extLink.className = 'text-sm text-slate-100 no-underline px-2 py-0.5 rounded bg-slate-800 border border-slate-700 hover:bg-slate-700';
- extLink.textContent = `↗ ${source.page}쪽 새 창`;
- row.appendChild(link);
- row.appendChild(extLink);
- refs.appendChild(row);
+            const row = document.createElement('div');
+            row.className = 'p-3 rounded-xl bg-slate-950/80 border border-slate-700 space-y-1.5';
+            const topBar = document.createElement('div');
+            topBar.className = 'flex items-center justify-between gap-2 flex-wrap';
+            const link = document.createElement('a');
+            link.href = url;
+            link.textContent = `${source.file_name} · ${source.page}쪽 바로 열기` + (source.lang === 'en' ? ' (영문 매뉴얼 · 한국어 번역)' : ' (한국어 매뉴얼)');
+            link.onclick = event => {
+              if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+              event.preventDefault();
+              openPdfAtPage(source.file_name, source.page);
+            };
+            const extLink = document.createElement('a');
+            extLink.href = url;
+            extLink.target = '_blank';
+            extLink.rel = 'noopener noreferrer';
+            extLink.className = 'text-sm text-slate-100 no-underline px-3 py-1 rounded bg-slate-800 border border-slate-600 hover:bg-slate-700';
+            extLink.textContent = `${source.page}쪽 새 창`;
+            topBar.appendChild(link);
+            topBar.appendChild(extLink);
+            row.appendChild(topBar);
+
+            let koSnippet = getChunkKoreanText(source);
+            if (!koSnippet && source.lang === 'en') {
+              const enRaw = getChunkEnglishText(source) || source.content || '';
+              if (enRaw) koSnippet = offlineSentenceTranslateFallback(enRaw);
+            }
+            if (koSnippet) {
+              const transBox = document.createElement('div');
+              transBox.className = 'text-base text-slate-100 leading-relaxed bg-slate-900/90 p-2.5 rounded-lg border-l-4 border-sky-400';
+              const cleanSnippet = koSnippet.replace(/^\[.*?\]\s*/, '').trim();
+              transBox.textContent = cleanSnippet.length > 320 ? cleanSnippet.slice(0, 320) + '...' : cleanSnippet;
+              row.appendChild(transBox);
+            }
+            refs.appendChild(row);
  }
  bubble.appendChild(refs);
  }
